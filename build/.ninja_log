@@ -1,0 +1,26 @@
+# ninja log v6
+143	367	8129832657747231	CMakeFiles/sixelcinema_core.dir/src/sixel/bitpacker_scalar.cpp.obj	7aefe0844eff6e25
+24	3748	8129871389966403	CMakeFiles/sixelcinema_core.dir/src/media/ffmpeg_pipe_decoder.cpp.obj	40c4dcbb35644553
+44	1622	8129914807175037	CMakeFiles/sixelcinema_core.dir/src/sixel/palette.cpp.obj	73b5ca334adce557
+1755	1960	8129914824287691	test_render_frame.exe	7b153ca29ae857d6
+87	1234	8129832657176986	CMakeFiles/sixelcinema_core.dir/src/terminal/terminal_info.cpp.obj	35a7bc0d051585
+126	465	8129832657571841	CMakeFiles/sixelcinema_core.dir/src/sixel/bitpacker_avx2.cpp.obj	7fc875ee8e60108d
+19	1301	8129913608756665	CMakeFiles/sixelcinema_core.dir/src/sixel/bayer_dither.cpp.obj	54c6ee33f20a5dd8
+28	1726	8129913608838908	CMakeFiles/sixelcinema_core.dir/src/sixel/sixel_encoder.cpp.obj	9037df1cf22c7ca2
+70	1832	8129832657021304	CMakeFiles/sixelcinema_core.dir/src/terminal/terminal_scope.cpp.obj	d5229f52bbc74658
+1623	1718	8129914822959549	sixelcinema_core.lib	cfbaa321412fafd5
+37	2279	8129913608934814	CMakeFiles/benchmark_sixel.dir/tests/benchmark_sixel.cpp.obj	37486ed77b3771
+1719	1939	8129914823923340	benchmark_sixel.exe	e93de64698180ff3
+47	2814	8129913609028173	CMakeFiles/sixelcinema.dir/src/main.cpp.obj	32a1ee5b50031bb0
+56	1462	8129913609122524	CMakeFiles/test_render_frame.dir/tests/test_render_frame.cpp.obj	c19e1bd8c5052ae7
+1735	1964	8129914824076433	sixelcinema.exe	459df1e67783aae0
+47	321	8129924261822149	build.ninja	e14c54335d3703e0
+69	1415	8129851865482194	CMakeFiles/sixelcinema_core.dir/src/ui/osd_renderer.cpp.obj	5707ea830d1ba358
+32	10817	8129871390051891	CMakeFiles/sixelcinema_core.dir/src/audio/audio_engine.cpp.obj	d5aeae174cdee3d2
+7	214	8129924261822149	build.ninja	e14c54335d3703e0
+39	1137	8129924262682121	CMakeFiles/test_play_sequence.dir/tests/test_play_sequence.cpp.obj	44dbc55cc023bcdf
+1138	1329	8129924273672204	test_play_sequence.exe	6c35061fa589069c
+51	1384	8129925522858700	CMakeFiles/test_play_sequence.dir/tests/test_play_sequence.cpp.obj	44dbc55cc023bcdf
+1385	1585	8129925536188549	test_play_sequence.exe	6c35061fa589069c
+12	2477	8129933830645244	CMakeFiles/sixelcinema.dir/src/main.cpp.obj	32a1ee5b50031bb0
+2479	2739	8129933855313773	sixelcinema.exe	459df1e67783aae0

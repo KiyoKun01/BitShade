@@ -1,0 +1,332 @@
+#include "terminal/terminal_scope.hpp"
+#include "terminal/terminal_info.hpp"
+#include "sixel/palette.hpp"
+#include "sixel/sixel_encoder.hpp"
+#include "media/ffmpeg_pipe_decoder.hpp"
+#include "audio/audio_engine.hpp"
+#include "ui/osd_renderer.hpp"
+
+#include <iostream>
+#include <chrono>
+#include <thread>
+#include <atomic>
+#include <iomanip>
+#include <algorithm>
+
+#ifdef _WIN32
+#include <conio.h>
+#include <windows.h>
+#else
+#include <sys/select.h>
+#include <unistd.h>
+#endif
+
+using namespace sixelcinema;
+
+static std::atomic<bool> g_running{true};
+
+static bool checkKeyPress(char& out_char) {
+#ifdef _WIN32
+    if (_kbhit()) {
+        int ch = _getch();
+        if (ch == 0 || ch == 224) {
+            int ext = _getch();
+            if (ext == 75) out_char = 'h'; // Left arrow
+            else if (ext == 77) out_char = 'l'; // Right arrow
+            else if (ext == 72) out_char = 'k'; // Up arrow
+            else if (ext == 80) out_char = 'j'; // Down arrow
+            return true;
+        }
+        out_char = static_cast<char>(ch);
+        return true;
+    }
+    return false;
+#else
+    struct timeval tv{0, 0};
+    fd_set fds;
+    FD_ZERO(&fds);
+    FD_SET(STDIN_FILENO, &fds);
+    if (select(STDIN_FILENO + 1, &fds, nullptr, nullptr, &tv) > 0) {
+        char ch = 0;
+        if (read(STDIN_FILENO, &ch, 1) > 0) {
+            out_char = ch;
+            return true;
+        }
+    }
+    return false;
+#endif
+}
+
+int main(int argc, char* argv[]) {
+    if (argc < 2) {
+        std::cout << "=========================================================\n";
+        std::cout << " SixelCinema - High-Performance Terminal Video Player\n";
+        std::cout << "=========================================================\n";
+        std::cout << "Usage: sixelcinema <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <none|blue_noise|bayer>] [--palette <adaptive|xterm256>]\n\n";
+        std::cout << "Controls (MPV Keybindings):\n";
+        std::cout << "  [q / ESC]       Quit\n";
+        std::cout << "  [Space / p]     Pause / Resume\n";
+        std::cout << "  [Left / h]      Seek -5 seconds\n";
+        std::cout << "  [Right / l]     Seek +5 seconds\n";
+        std::cout << "  [Down / j]      Seek -60 seconds\n";
+        std::cout << "  [Up / k]        Seek +60 seconds\n";
+        std::cout << "  [9 / 0]         Volume Down / Up (-5% / +5%)\n";
+        std::cout << "  [m]             Toggle Mute\n";
+        std::cout << "  [o]             Toggle On-Screen Display (OSD)\n";
+        std::cout << "  [d]             Cycle Dither Mode (None / Blue Noise / Bayer)\n";
+        std::cout << "  [a]             Re-extract Exact Colors (Adaptive Palette)\n";
+        std::cout << "  [r]             Reset Palette to XTerm-256 (Oklab)\n";
+        return 0;
+    }
+
+    std::string video_path = argv[1];
+    bool letterbox = true;
+    sixel::DitherMode dither_mode = sixel::DitherMode::None; // Default to ZERO NOISE (clean, sharp)
+    bool use_adaptive_palette = true;                        // Default to EXACT COLORS (adaptive palette)
+
+    for (int i = 1; i < argc; ++i) {
+        std::string arg = argv[i];
+        if (arg == "--no-letterbox") {
+            letterbox = false;
+        } else if (arg == "--fixed-palette" || arg == "--palette=xterm256") {
+            use_adaptive_palette = false;
+        } else if (arg == "--palette" && i + 1 < argc) {
+            std::string p = argv[++i];
+            if (p == "xterm256" || p == "fixed") use_adaptive_palette = false;
+            else use_adaptive_palette = true;
+        } else if (arg == "--dither" && i + 1 < argc) {
+            std::string d = argv[++i];
+            if (d == "blue_noise" || d == "bluenoise" || d == "chafa") dither_mode = sixel::DitherMode::BlueNoise;
+            else if (d == "bayer") dither_mode = sixel::DitherMode::Bayer;
+            else dither_mode = sixel::DitherMode::None;
+        }
+    }
+
+    auto dims = terminal::TerminalInfo::getDimensions();
+    uint32_t max_width = dims.pixel_width;
+    uint32_t max_height = dims.pixel_height;
+
+    // Optional manual resolution overrides
+    if (argc >= 4 && argv[2][0] != '-') {
+        max_width = static_cast<uint32_t>(std::atoi(argv[2]));
+        max_height = static_cast<uint32_t>(std::atoi(argv[3]));
+    }
+
+    if (max_width == 0 || max_width > 1920) max_width = 1280;
+    if (max_height == 0 || max_height > 1080) max_height = 720;
+
+    // 1. Initialize decoder and probe metadata before modifying terminal state
+    media::FFmpegPipeDecoder decoder;
+    if (!decoder.open(video_path, max_width, max_height, letterbox)) {
+        std::cerr << "\n[!] Error opening media: " << video_path << "\n";
+        std::cerr << "    Reason: " << decoder.getLastError() << "\n\n";
+        std::cerr << "Tip: Ensure FFmpeg is accessible. SixelCinema automatically searches:\n";
+        std::cerr << "  - Scoop: %USERPROFILE%\\scoop\\apps\\ffmpeg\\current\\bin\\ffmpeg.exe\n";
+        std::cerr << "  - System PATH or FFMPEG_PATH environment variable\n";
+        return 1;
+    }
+
+    const auto& meta = decoder.getMetadata();
+    uint32_t render_width = decoder.getScaledWidth();
+    uint32_t render_height = decoder.getScaledHeight();
+
+    // 2. Initialize Audio Engine & Hardware Soundcard Output
+    audio::AudioEngine audio_engine;
+    bool has_audio = audio_engine.open(video_path, 0.0);
+
+    // 3. Initialize RAII Terminal Scope
+    terminal::TerminalScope::setInterruptCallback([]() {
+        g_running = false;
+    });
+    terminal::TerminalScope term_scope;
+
+    sixel::Palette palette;
+    sixel::SixelEncoder encoder(palette);
+
+    media::VideoFrame frame;
+    std::string sixel_buffer;
+    bool is_first_frame = true;
+    bool palette_adapted = false;
+    bool is_paused = false;
+    double current_position = 0.0;
+
+    double target_fps = (meta.fps > 0.0) ? meta.fps : 30.0;
+    auto frame_interval = std::chrono::microseconds(static_cast<int64_t>(1000000.0 / target_fps));
+
+    // OSD State
+    ui::OsdState osd_state;
+    osd_state.visible = true;
+    osd_state.duration_seconds = meta.duration_seconds;
+    auto last_key_time = std::chrono::steady_clock::now();
+
+#ifdef _WIN32
+    HANDLE h_stdout = GetStdHandle(STD_OUTPUT_HANDLE);
+#endif
+
+    while (g_running) {
+        // Handle keyboard input
+        char key = 0;
+        bool key_pressed = false;
+
+        while (checkKeyPress(key)) {
+            key_pressed = true;
+            last_key_time = std::chrono::steady_clock::now();
+
+            if (key == 'q' || key == 27) { // q or ESC
+                g_running = false;
+                break;
+            } else if (key == ' ' || key == 'p') { // Space / p: Pause
+                is_paused = !is_paused;
+                audio_engine.setPaused(is_paused);
+                osd_state.paused = is_paused;
+            } else if (key == 'h') { // Seek -5s
+                current_position = std::max(0.0, current_position - 5.0);
+                decoder.seek(current_position);
+                audio_engine.seek(current_position);
+                encoder.resetDelta();
+            } else if (key == 'l') { // Seek +5s
+                current_position += 5.0;
+                decoder.seek(current_position);
+                audio_engine.seek(current_position);
+                encoder.resetDelta();
+            } else if (key == 'j') { // Seek -60s
+                current_position = std::max(0.0, current_position - 60.0);
+                decoder.seek(current_position);
+                audio_engine.seek(current_position);
+                encoder.resetDelta();
+            } else if (key == 'k') { // Seek +60s
+                current_position += 60.0;
+                decoder.seek(current_position);
+                audio_engine.seek(current_position);
+                encoder.resetDelta();
+            } else if (key == '9') { // Volume down
+                audio_engine.setVolume(audio_engine.getVolume() - 0.05f);
+            } else if (key == '0') { // Volume up
+                audio_engine.setVolume(audio_engine.getVolume() + 0.05f);
+            } else if (key == 'm') { // Mute
+                audio_engine.toggleMute();
+            } else if (key == 'o') { // Toggle OSD
+                osd_state.visible = !osd_state.visible;
+            } else if (key == 'd') { // Cycle dither mode
+                if (dither_mode == sixel::DitherMode::None) {
+                    dither_mode = sixel::DitherMode::BlueNoise;
+                    osd_state.custom_message = "Dither: Blue Noise (Chafa)";
+                } else if (dither_mode == sixel::DitherMode::BlueNoise) {
+                    dither_mode = sixel::DitherMode::Bayer;
+                    osd_state.custom_message = "Dither: Bayer 8x8";
+                } else {
+                    dither_mode = sixel::DitherMode::None;
+                    osd_state.custom_message = "Dither: None (Zero Noise)";
+                }
+                encoder.resetDelta();
+            } else if (key == 'a') { // Adaptive palette
+                if (!frame.rgb_data.empty()) {
+                    if (palette.buildAdaptivePalette(frame.rgb_data.data(), render_width, render_height)) {
+                        encoder.resetDelta();
+                        osd_state.custom_message = "Palette: Exact Video Colors";
+                    }
+                }
+            } else if (key == 'r') { // Reset palette
+                palette.resetToXterm256();
+                palette_adapted = false;
+                encoder.resetDelta();
+                osd_state.custom_message = "Palette: XTerm-256 (Oklab)";
+            }
+        }
+
+        if (!g_running) break;
+
+        if (is_paused) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            continue;
+        }
+
+        auto start_render_time = std::chrono::high_resolution_clock::now();
+
+        if (!decoder.readFrame(frame)) {
+            // EOF reached
+            break;
+        }
+
+        if (use_adaptive_palette && !palette_adapted) {
+            if (palette.buildAdaptivePalette(frame.rgb_data.data(), render_width, render_height)) {
+                palette_adapted = true;
+                encoder.resetDelta();
+            }
+        }
+
+        // Master Clock Synchronization
+        double video_pts = static_cast<double>(frame.pts_ms) / 1000.0;
+        current_position = video_pts;
+
+        if (has_audio) {
+            double audio_clock = audio_engine.getMasterClock();
+            double time_diff = video_pts - audio_clock;
+
+            // Frame drop policy: if video is lagging behind audio by > 45ms, drop Sixel render
+            if (time_diff < -0.045) {
+                continue; // Skip encoding to catch up to audio master
+            }
+
+            // Precision wait if video is early
+            if (time_diff > 0.005) {
+                int64_t wait_us = static_cast<int64_t>(time_diff * 1000000.0);
+                std::this_thread::sleep_for(std::chrono::microseconds(wait_us));
+            }
+        }
+
+        // Update OSD properties
+        osd_state.current_seconds = current_position;
+        osd_state.volume = audio_engine.getVolume();
+        osd_state.muted = audio_engine.isMuted();
+
+        // Auto-hide OSD after 2.5s of inactivity unless paused
+        auto now = std::chrono::steady_clock::now();
+        bool show_osd = osd_state.visible && (is_paused || (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_key_time).count() < 2500));
+        if (show_osd) {
+            ui::OsdRenderer::render(frame.rgb_data.data(), render_width, render_height, osd_state);
+        }
+
+        // Encode frame to Sixel with full palette definition header on every frame
+        encoder.encodeRGB(
+            frame.rgb_data.data(),
+            render_width,
+            render_height,
+            sixel_buffer,
+            true, // Always emit palette header so terminal color registers never revert
+            true, // Synchronized update (\033[?2026h)
+            false, // Send complete frames for flawless, rock-solid display
+            dither_mode
+        );
+        is_first_frame = false;
+
+        // Atomic write to terminal output
+#ifdef _WIN32
+        DWORD bytes_written = 0;
+        WriteFile(
+            h_stdout,
+            sixel_buffer.data(),
+            static_cast<DWORD>(sixel_buffer.size()),
+            &bytes_written,
+            nullptr
+        );
+#else
+        (void)write(STDOUT_FILENO, sixel_buffer.data(), sixel_buffer.size());
+#endif
+
+        // Fallback timer if audio track is absent
+        if (!has_audio) {
+            auto elapsed = std::chrono::duration_cast<std::chrono::microseconds>(
+                std::chrono::high_resolution_clock::now() - start_render_time
+            );
+            if (elapsed < frame_interval) {
+                std::this_thread::sleep_for(frame_interval - elapsed);
+            }
+        }
+    }
+
+    audio_engine.close();
+    decoder.close();
+    term_scope.restore();
+    return 0;
+}
