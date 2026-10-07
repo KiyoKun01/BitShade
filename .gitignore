@@ -1,0 +1,61 @@
+# =========================================================================
+# SixelCinema Git Ignore Configuration
+# =========================================================================
+
+# Build Directories & CMake Cache
+build/
+bin/
+out/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+*.ninja
+.ninja_*
+compile_commands.json
+
+# Compiler & Linker Artifacts
+*.obj
+*.o
+*.lib
+*.a
+*.dll
+*.so
+*.dylib
+*.exe
+*.exp
+*.ilk
+*.pdb
+*.idb
+
+# Test Artifacts & Dumped Media Files
+Test/
+*.sixel
+*.raw
+*.yuv
+*.tmp
+*.log
+
+# IDE & Editor Specific Files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln
+*.vcxproj*
+CMakeSettings.json
+*.swp
+*.swo
+*~
+
+# Python virtual envs & caches (for test scripts)
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# OS Specific
+Thumbs.db
+Desktop.ini
+.DS_Store

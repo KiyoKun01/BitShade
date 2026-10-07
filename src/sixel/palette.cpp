@@ -47,8 +47,8 @@ static inline float oklabDistanceSq(const OklabColor& c1, const OklabColor& c2) 
     float dL = c1.L - c2.L;
     float da = c1.a - c2.a;
     float db = c1.b - c2.b;
-    // Human perception is ~2x more sensitive to luminance variations than chroma
-    return (dL * dL * 2.2f) + (da * da) + (db * db);
+    // Balanced perceptual metric: preserves rich chromatic fidelity (greens, cyans, skin tones)
+    return (dL * dL) + ((da * da) + (db * db)) * 1.8f;
 }
 
 Palette::Palette() {
@@ -178,18 +178,26 @@ void Palette::resetToXterm256() {
 }
 
 // =========================================================================
-// Variance-Weighted Box Splitting (Chafa / Wu Reference)
-// Produces exact, true-to-life colors without banding or color distortion.
+// Maximum Coverage Color Quantization
+// Extracts all active color regions (including foliage, greens, and accents)
+// and partitions RGB color space by 3D bounding box volume.
 // =========================================================================
+struct UniqueColor {
+    uint8_t r{0};
+    uint8_t g{0};
+    uint8_t b{0};
+    uint32_t count{0};
+};
+
 struct ColorBox {
     uint32_t start_idx{0};
     uint32_t end_idx{0};
     uint8_t r_min{255}, r_max{0};
     uint8_t g_min{255}, g_max{0};
     uint8_t b_min{255}, b_max{0};
-    uint64_t score{0}; // Population variance weight
+    uint32_t volume{0}; // Box volume in RGB space
 
-    void update(const std::vector<RGBColor>& data) {
+    void update(const std::vector<UniqueColor>& data) {
         r_min = g_min = b_min = 255;
         r_max = g_max = b_max = 0;
         for (uint32_t i = start_idx; i < end_idx; ++i) {
@@ -201,69 +209,97 @@ struct ColorBox {
             if (c.b < b_min) b_min = c.b;
             if (c.b > b_max) b_max = c.b;
         }
-        uint32_t count = end_idx - start_idx;
-        uint32_t dr = r_max - r_min;
-        uint32_t dg = g_max - g_min;
-        uint32_t db = b_max - b_min;
-        score = static_cast<uint64_t>(count) * (dr * dr + dg * dg + db * db);
+        uint32_t dr = (r_max >= r_min) ? (r_max - r_min + 8) : 0;
+        uint32_t dg = (g_max >= g_min) ? (g_max - g_min + 8) : 0;
+        uint32_t db = (b_max >= b_min) ? (b_max - b_min + 8) : 0;
+        volume = dr * dg * db;
     }
 };
 
 bool Palette::buildAdaptivePalette(const uint8_t* rgb_data, uint32_t width, uint32_t height) {
     if (!rgb_data || width == 0 || height == 0) return false;
 
-    // 1. Subsample up to 32,768 pixels evenly across the frame
-    constexpr uint32_t kMaxSamples = 32768;
+    // 1. Build a 5-bit RGB color histogram (32x32x32 = 32,768 bins)
+    std::vector<uint32_t> hist(32768, 0);
     uint32_t total_pixels = width * height;
-    uint32_t step = std::max(1u, total_pixels / kMaxSamples);
-
-    std::vector<RGBColor> samples;
-    samples.reserve(kMaxSamples + 64);
-
+    
+    // Subsample with a fine stride of 1 or 2 pixels for extreme speed (~0.5ms)
+    // while accurately sampling hundreds of thousands of pixels
+    uint32_t stride = (total_pixels > 500000) ? 2 : 1;
     uint64_t sum_sq_r = 0, sum_sq_g = 0, sum_sq_b = 0;
     uint64_t sum_r = 0, sum_g = 0, sum_b = 0;
+    uint32_t sampled_count = 0;
 
-    for (uint32_t i = 0; i < total_pixels; i += step) {
+    for (uint32_t i = 0; i < total_pixels; i += stride) {
         uint8_t r = rgb_data[i * 3 + 0];
         uint8_t g = rgb_data[i * 3 + 1];
         uint8_t b = rgb_data[i * 3 + 2];
-        samples.push_back({r, g, b});
+        
+        uint32_t r5 = r >> 3;
+        uint32_t g5 = g >> 3;
+        uint32_t b5 = b >> 3;
+        hist[(r5 << 10) | (g5 << 5) | b5]++;
 
         sum_r += r; sum_g += g; sum_b += b;
         sum_sq_r += static_cast<uint64_t>(r) * r;
         sum_sq_g += static_cast<uint64_t>(g) * g;
         sum_sq_b += static_cast<uint64_t>(b) * b;
+        sampled_count++;
     }
 
-    if (samples.empty()) return false;
+    if (sampled_count == 0) return false;
 
-    // Check color entropy: skip pure black or single-color flat fade-in frames
-    size_t n = samples.size();
-    double mean_r = static_cast<double>(sum_r) / n;
-    double mean_g = static_cast<double>(sum_g) / n;
-    double mean_b = static_cast<double>(sum_b) / n;
-    double var_r = (static_cast<double>(sum_sq_r) / n) - (mean_r * mean_r);
-    double var_g = (static_cast<double>(sum_sq_g) / n) - (mean_g * mean_g);
-    double var_b = (static_cast<double>(sum_sq_b) / n) - (mean_b * mean_b);
+    // Check entropy: skip pure black or single-color flat fade-in frames
+    double mean_r = static_cast<double>(sum_r) / sampled_count;
+    double mean_g = static_cast<double>(sum_g) / sampled_count;
+    double mean_b = static_cast<double>(sum_b) / sampled_count;
+    double var_r = (static_cast<double>(sum_sq_r) / sampled_count) - (mean_r * mean_r);
+    double var_g = (static_cast<double>(sum_sq_g) / sampled_count) - (mean_g * mean_g);
+    double var_b = (static_cast<double>(sum_sq_b) / sampled_count) - (mean_b * mean_b);
     if ((var_r + var_g + var_b) < 15.0) {
         return false; // Insufficient entropy (blank/black frame)
     }
 
+    // 2. Extract active unique colors (preserving every distinct hue in the scene)
+    std::vector<UniqueColor> colors;
+    colors.reserve(8192);
+
+    for (uint32_t r5 = 0; r5 < 32; ++r5) {
+        for (uint32_t g5 = 0; g5 < 32; ++g5) {
+            for (uint32_t b5 = 0; b5 < 32; ++b5) {
+                uint32_t idx = (r5 << 10) | (g5 << 5) | b5;
+                uint32_t cnt = hist[idx];
+                if (cnt > 0) {
+                    // Reserve slot 0 for pure black {0, 0, 0}
+                    if (r5 == 0 && g5 == 0 && b5 == 0) continue;
+                    colors.push_back({
+                        static_cast<uint8_t>((r5 << 3) | 4),
+                        static_cast<uint8_t>((g5 << 3) | 4),
+                        static_cast<uint8_t>((b5 << 3) | 4),
+                        cnt
+                    });
+                }
+            }
+        }
+    }
+
+    if (colors.empty()) return false;
+
+    // 3. Maximum Coverage Box Splitting
     std::vector<ColorBox> boxes;
     boxes.reserve(kNumColors);
 
-    ColorBox root_box{0, static_cast<uint32_t>(samples.size())};
-    root_box.update(samples);
+    ColorBox root_box{0, static_cast<uint32_t>(colors.size())};
+    root_box.update(colors);
     boxes.push_back(root_box);
 
-    // Iteratively split the box with highest variance score
     while (boxes.size() < (kNumColors - 1)) {
         auto best_it = std::max_element(boxes.begin(), boxes.end(), [](const ColorBox& a, const ColorBox& b) {
-            return a.score < b.score;
+            return a.volume < b.volume;
         });
 
-        if (best_it->end_idx - best_it->start_idx <= 1 || best_it->score == 0) {
-            break; // Can no longer split
+        if (best_it->end_idx - best_it->start_idx <= 1 || best_it->volume <= (8 * 8 * 8)) {
+            break;
         }
 
         ColorBox to_split = *best_it;
@@ -275,46 +311,46 @@ bool Palette::buildAdaptivePalette(const uint8_t* rgb_data, uint32_t width, uint
 
         uint32_t mid = to_split.start_idx + (to_split.end_idx - to_split.start_idx) / 2;
 
-        // Partition along the axis with the largest variance spread
-        if (dr >= dg && dr >= db) {
-            uint8_t split_val = static_cast<uint8_t>((to_split.r_min + to_split.r_max) / 2);
-            auto it = std::partition(samples.begin() + to_split.start_idx, samples.begin() + to_split.end_idx,
-                [split_val](const RGBColor& c) { return c.r <= split_val; });
-            uint32_t p = static_cast<uint32_t>(it - samples.begin());
-            if (p > to_split.start_idx && p < to_split.end_idx) {
-                mid = p;
-            } else {
-                std::sort(samples.begin() + to_split.start_idx, samples.begin() + to_split.end_idx,
-                    [](const RGBColor& a, const RGBColor& b) { return a.r < b.r; });
-            }
-        } else if (dg >= dr && dg >= db) {
+        // Partition along longest axis; prioritize Green axis first for human visual fidelity
+        if (dg >= dr && dg >= db) {
             uint8_t split_val = static_cast<uint8_t>((to_split.g_min + to_split.g_max) / 2);
-            auto it = std::partition(samples.begin() + to_split.start_idx, samples.begin() + to_split.end_idx,
-                [split_val](const RGBColor& c) { return c.g <= split_val; });
-            uint32_t p = static_cast<uint32_t>(it - samples.begin());
+            auto it = std::partition(colors.begin() + to_split.start_idx, colors.begin() + to_split.end_idx,
+                [split_val](const UniqueColor& c) { return c.g <= split_val; });
+            uint32_t p = static_cast<uint32_t>(it - colors.begin());
             if (p > to_split.start_idx && p < to_split.end_idx) {
                 mid = p;
             } else {
-                std::sort(samples.begin() + to_split.start_idx, samples.begin() + to_split.end_idx,
-                    [](const RGBColor& a, const RGBColor& b) { return a.g < b.g; });
+                std::sort(colors.begin() + to_split.start_idx, colors.begin() + to_split.end_idx,
+                    [](const UniqueColor& a, const UniqueColor& b) { return a.g < b.g; });
+            }
+        } else if (dr >= dg && dr >= db) {
+            uint8_t split_val = static_cast<uint8_t>((to_split.r_min + to_split.r_max) / 2);
+            auto it = std::partition(colors.begin() + to_split.start_idx, colors.begin() + to_split.end_idx,
+                [split_val](const UniqueColor& c) { return c.r <= split_val; });
+            uint32_t p = static_cast<uint32_t>(it - colors.begin());
+            if (p > to_split.start_idx && p < to_split.end_idx) {
+                mid = p;
+            } else {
+                std::sort(colors.begin() + to_split.start_idx, colors.begin() + to_split.end_idx,
+                    [](const UniqueColor& a, const UniqueColor& b) { return a.r < b.r; });
             }
         } else {
             uint8_t split_val = static_cast<uint8_t>((to_split.b_min + to_split.b_max) / 2);
-            auto it = std::partition(samples.begin() + to_split.start_idx, samples.begin() + to_split.end_idx,
-                [split_val](const RGBColor& c) { return c.b <= split_val; });
-            uint32_t p = static_cast<uint32_t>(it - samples.begin());
+            auto it = std::partition(colors.begin() + to_split.start_idx, colors.begin() + to_split.end_idx,
+                [split_val](const UniqueColor& c) { return c.b <= split_val; });
+            uint32_t p = static_cast<uint32_t>(it - colors.begin());
             if (p > to_split.start_idx && p < to_split.end_idx) {
                 mid = p;
             } else {
-                std::sort(samples.begin() + to_split.start_idx, samples.begin() + to_split.end_idx,
-                    [](const RGBColor& a, const RGBColor& b) { return a.b < b.b; });
+                std::sort(colors.begin() + to_split.start_idx, colors.begin() + to_split.end_idx,
+                    [](const UniqueColor& a, const UniqueColor& b) { return a.b < b.b; });
             }
         }
 
         ColorBox b1{to_split.start_idx, mid};
         ColorBox b2{mid, to_split.end_idx};
-        b1.update(samples);
-        b2.update(samples);
+        b1.update(colors);
+        b2.update(colors);
         boxes.push_back(b1);
         boxes.push_back(b2);
     }
@@ -322,24 +358,25 @@ bool Palette::buildAdaptivePalette(const uint8_t* rgb_data, uint32_t width, uint
     // Always preserve Color 0 as Pure Black {0, 0, 0}
     m_colors[0] = {0, 0, 0};
 
-    // Populate palette colors with the centroid of each box
+    // 4. Calculate Weighted Centroid for each box
     uint32_t color_idx = 1;
     for (const auto& box : boxes) {
         if (color_idx >= kNumColors) break;
-        uint64_t sum_r_box = 0, sum_g_box = 0, sum_b_box = 0;
-        uint32_t count = box.end_idx - box.start_idx;
-        if (count == 0) continue;
-
+        uint64_t box_r = 0, box_g = 0, box_b = 0, sum_w = 0;
         for (uint32_t i = box.start_idx; i < box.end_idx; ++i) {
-            sum_r_box += samples[i].r;
-            sum_g_box += samples[i].g;
-            sum_b_box += samples[i].b;
+            const auto& c = colors[i];
+            box_r += static_cast<uint64_t>(c.r) * c.count;
+            box_g += static_cast<uint64_t>(c.g) * c.count;
+            box_b += static_cast<uint64_t>(c.b) * c.count;
+            sum_w += c.count;
         }
-        m_colors[color_idx++] = {
-            static_cast<uint8_t>(sum_r_box / count),
-            static_cast<uint8_t>(sum_g_box / count),
-            static_cast<uint8_t>(sum_b_box / count)
-        };
+        if (sum_w > 0) {
+            m_colors[color_idx++] = {
+                static_cast<uint8_t>(box_r / sum_w),
+                static_cast<uint8_t>(box_g / sum_w),
+                static_cast<uint8_t>(box_b / sum_w)
+            };
+        }
     }
 
     // Fill any remainder

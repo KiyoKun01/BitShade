@@ -183,21 +183,25 @@ int main(int argc, char* argv[]) {
                 current_position = std::max(0.0, current_position - 5.0);
                 decoder.seek(current_position);
                 audio_engine.seek(current_position);
+                palette_adapted = false;
                 encoder.resetDelta();
             } else if (key == 'l') { // Seek +5s
                 current_position += 5.0;
                 decoder.seek(current_position);
                 audio_engine.seek(current_position);
+                palette_adapted = false;
                 encoder.resetDelta();
             } else if (key == 'j') { // Seek -60s
                 current_position = std::max(0.0, current_position - 60.0);
                 decoder.seek(current_position);
                 audio_engine.seek(current_position);
+                palette_adapted = false;
                 encoder.resetDelta();
             } else if (key == 'k') { // Seek +60s
                 current_position += 60.0;
                 decoder.seek(current_position);
                 audio_engine.seek(current_position);
+                palette_adapted = false;
                 encoder.resetDelta();
             } else if (key == '9') { // Volume down
                 audio_engine.setVolume(audio_engine.getVolume() - 0.05f);
