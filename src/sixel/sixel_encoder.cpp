@@ -220,13 +220,23 @@ void SixelEncoder::encodeRGB24Sixel(
     uint32_t height,
     std::string& output,
     bool use_synchronized_update,
-    DitherMode dither_mode
+    DitherMode dither_mode,
+    uint32_t cell_height
 ) {
     if (!rgb_data || width == 0 || height == 0) return;
 
-    // 60px = lcm(20, 6) = exactly 3 text rows (20px/row in WT) and 10 Sixel bands.
-    // Avoids row misalignment, seam lines, and bottom-row scroll overflow.
-    constexpr uint32_t kStripHeight = 60;
+    // Align strip height to both 6px Sixel bands and terminal row height so strips
+    // placed via \033[<row>;1H meet with zero seams, gaps, or bottom-row scroll overflow.
+    const uint32_t ch = (cell_height >= 8 && cell_height <= 64) ? cell_height : 20u;
+    uint32_t rows_per_strip = 6;
+    if (ch % 6 == 0) {
+        rows_per_strip = 2; // e.g. 24px -> 48px
+    } else if (ch % 2 == 0) {
+        rows_per_strip = 3; // e.g. 20px -> 60px, 22px -> 66px
+    } else if (ch % 3 == 0) {
+        rows_per_strip = 2; // e.g. 21px -> 42px
+    }
+    const uint32_t kStripHeight = std::max(6u, rows_per_strip * ch);
 
     if (m_band_chars_scratch.size() < width) {
         m_band_chars_scratch.resize(width + 64);
@@ -250,7 +260,7 @@ void SixelEncoder::encodeRGB24Sixel(
 
     for (uint32_t y0 = 0; y0 < height; y0 += kStripHeight) {
         const uint32_t strip_h = std::min(kStripHeight, height - y0);
-        const uint32_t text_row = 1 + (y0 / kStripHeight) * 3;
+        const uint32_t text_row = 1 + (y0 / kStripHeight) * rows_per_strip;
         const uint8_t* rgb_strip = rgb_data + (static_cast<size_t>(y0) * width * 3);
 
         uint32_t num_colors = Palette::quantizeStrip24Bit(

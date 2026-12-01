@@ -136,8 +136,8 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    if (max_width == 0 || max_width > 1920) max_width = 1280;
-    if (max_height == 0 || max_height > 1080) max_height = 720;
+    max_width = (max_width == 0) ? 1280u : std::min(max_width, 1920u);
+    max_height = (max_height == 0) ? 720u : std::min(max_height, 1080u);
 
     // Reserve dedicated strip below video for the control bar
     constexpr uint32_t kBarHeight = ui::OsdRenderer::kBarHeight;
@@ -378,7 +378,8 @@ int main(int argc, char* argv[]) {
                 render_height,
                 sixel_buffer,
                 true, // Synchronized update (\033[?2026h)
-                dither_mode
+                dither_mode,
+                dims.cell_height
             );
         } else {
             encoder.encodeRGB(

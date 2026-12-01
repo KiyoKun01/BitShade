@@ -56,7 +56,8 @@ public:
         uint32_t height,
         std::string& output,
         bool use_synchronized_update = true,
-        DitherMode dither_mode = DitherMode::None
+        DitherMode dither_mode = DitherMode::None,
+        uint32_t cell_height = 20
     );
 
     /**
