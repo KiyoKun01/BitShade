@@ -1,6 +1,7 @@
 #pragma once
 
 #include "media/video_frame.hpp"
+#include <cstdio>
 #include <string>
 #include <memory>
 #include <atomic>
