@@ -1,14 +1,56 @@
 #include "sixel/palette.hpp"
 #include "sixel/sixel_encoder.hpp"
 #include "media/ffmpeg_pipe_decoder.hpp"
-#include "ui/osd_renderer.hpp"
+
+#include <cmath>
+#include <cstdint>
 #include <iostream>
-#include <fstream>
+#include <string>
+#include <vector>
 
 using namespace sixelcinema;
 
+static int runSyntheticSequenceTest() {
+    constexpr uint32_t kWidth = 640;
+    constexpr uint32_t kHeight = 360;
+    constexpr int kFrames = 5;
+
+    sixel::Palette palette;
+    sixel::SixelEncoder encoder(palette);
+    std::vector<uint8_t> rgb(static_cast<size_t>(kWidth) * kHeight * 3);
+    std::string sixel_buffer;
+
+    for (int f = 0; f < kFrames; ++f) {
+        for (uint32_t y = 0; y < kHeight; ++y) {
+            for (uint32_t x = 0; x < kWidth; ++x) {
+                size_t idx = (static_cast<size_t>(y) * kWidth + x) * 3;
+                rgb[idx + 0] = static_cast<uint8_t>((x * 255) / kWidth);
+                rgb[idx + 1] = static_cast<uint8_t>((y * 255) / kHeight);
+                rgb[idx + 2] = static_cast<uint8_t>((f * 50 + (x + y) / 4) & 0xFF);
+            }
+        }
+
+        encoder.encodeRGB24Sixel(rgb.data(), kWidth, kHeight, sixel_buffer, true, sixel::DitherMode::None);
+        if (sixel_buffer.empty() || sixel_buffer.find("\033[?2026h") == std::string::npos ||
+            sixel_buffer.find("\033[?2026l") == std::string::npos) {
+            std::cerr << "[!] Synthetic frame " << f << " produced invalid Sixel payload\n";
+            return 1;
+        }
+    }
+
+    std::cout << "[+] Synthetic 24-bit Sliced Sixel sequence passed (" << kFrames
+              << " frames, last payload " << sixel_buffer.size() << " bytes)\n";
+    return 0;
+}
+
 int main(int argc, char* argv[]) {
-    std::string video_path = (argc > 1) ? argv[1] : "C:\\Users\\Acer\\Downloads\\Color banding test.mp4";
+    if (argc < 2) {
+        std::cout << "Usage: test_play_sequence <video_file> [max_frames]\n";
+        std::cout << "[*] No video path supplied; running built-in synthetic 24-bit sequence test.\n";
+        return runSyntheticSequenceTest();
+    }
+
+    std::string video_path = argv[1];
     int max_frames = (argc > 2) ? std::stoi(argv[2]) : 150;
     std::cout << "[+] Opening video: " << video_path << " (frames: " << max_frames << ")\n";
 
@@ -23,95 +65,28 @@ int main(int argc, char* argv[]) {
 
     sixel::Palette palette;
     sixel::SixelEncoder encoder(palette);
-    sixel::DitherMode dither_mode = sixel::DitherMode::None;
-    bool use_adaptive_palette = true;
-
     media::VideoFrame frame;
     std::string sixel_buffer;
-    bool is_first_frame = true;
-    bool palette_adapted = false;
-    uint32_t frames_since_palette_update = 0;
-    float last_palette_mean_r = 0.0f;
-    float last_palette_mean_g = 0.0f;
-    float last_palette_mean_b = 0.0f;
 
+    int decoded_frames = 0;
     for (int frame_idx = 0; frame_idx < max_frames; ++frame_idx) {
         if (!decoder.readFrame(frame)) {
-            std::cout << "EOF at frame " << frame_idx << "\n";
+            std::cout << "[*] EOF at frame " << frame_idx << "\n";
             break;
         }
 
-        if (use_adaptive_palette) {
-            auto metrics = sixel::Palette::analyzeFrame(frame.rgb_data.data(), render_width, render_height);
-            bool should_adapt = false;
-
-            if (metrics.valid_range) {
-                if (!palette_adapted) {
-                    should_adapt = true;
-                    std::cout << "[*] Frame " << frame_idx << ": Initial palette adaptation (has_color=" << metrics.has_color << ")\n";
-                } else if (!palette.hasColor() && metrics.has_color) {
-                    should_adapt = true;
-                    std::cout << "[*] Frame " << frame_idx << ": Monochrome -> Color transition detected!\n";
-                } else if (frames_since_palette_update >= 15 && metrics.max_val >= palette.getMaxVal() + 40) {
-                    should_adapt = true;
-                    std::cout << "[*] Frame " << frame_idx << ": Dynamic range expansion (" << static_cast<int>(palette.getMaxVal()) << " -> " << static_cast<int>(metrics.max_val) << ")\n";
-                } else if (frames_since_palette_update >= 15 && metrics.max_chroma >= palette.getMaxChroma() + 40) {
-                    should_adapt = true;
-                    std::cout << "[*] Frame " << frame_idx << ": Color saturation expansion (" << static_cast<int>(palette.getMaxChroma()) << " -> " << static_cast<int>(metrics.max_chroma) << ")\n";
-                } else if (frames_since_palette_update >= 30) {
-                    float diff = std::abs(metrics.mean_r - last_palette_mean_r) +
-                                 std::abs(metrics.mean_g - last_palette_mean_g) +
-                                 std::abs(metrics.mean_b - last_palette_mean_b);
-                    if (diff > 45.0f) {
-                        should_adapt = true;
-                        std::cout << "[*] Frame " << frame_idx << ": Scene cut detected (diff=" << diff << ")\n";
-                    } else if (frames_since_palette_update >= 180 && diff > 20.0f) {
-                        should_adapt = true;
-                        std::cout << "[*] Frame " << frame_idx << ": Periodic palette shift (diff=" << diff << ")\n";
-                    }
-                }
-            }
-
-            if (should_adapt) {
-                if (palette.buildAdaptivePalette(frame.rgb_data.data(), render_width, render_height)) {
-                    palette_adapted = true;
-                    frames_since_palette_update = 0;
-                    last_palette_mean_r = metrics.mean_r;
-                    last_palette_mean_g = metrics.mean_g;
-                    last_palette_mean_b = metrics.mean_b;
-                    encoder.resetDelta();
-                } else {
-                    frames_since_palette_update++;
-                }
-            } else {
-                frames_since_palette_update++;
-            }
-        }
-
-        encoder.encodeRGB(
+        encoder.encodeRGB24Sixel(
             frame.rgb_data.data(),
             render_width,
             render_height,
             sixel_buffer,
-            true, // Always emit palette header
             true,
-            false,
-            dither_mode
+            sixel::DitherMode::None
         );
-        is_first_frame = false;
-
-        if (frame_idx == 115) {
-            std::ofstream f("Test/test_color_banding_f115.sixel", std::ios::binary);
-            f.write(sixel_buffer.data(), sixel_buffer.size());
-            std::cout << "[+] Saved Test/test_color_banding_f115.sixel at frame 115 (pts_ms=" << frame.pts_ms << ")\n";
-        } else if (frame_idx == 840) {
-            std::ofstream f("Test/test_color_banding_f840.sixel", std::ios::binary);
-            f.write(sixel_buffer.data(), sixel_buffer.size());
-            std::cout << "[+] Saved Test/test_color_banding_f840.sixel at frame 840 (pts_ms=" << frame.pts_ms << ")\n";
-        }
+        decoded_frames++;
     }
 
     decoder.close();
-    std::cout << "[+] Done!\n";
-    return 0;
+    std::cout << "[+] Encoded " << decoded_frames << " frames cleanly in 24-bit Sliced Sixel.\n";
+    return (decoded_frames > 0) ? 0 : 1;
 }

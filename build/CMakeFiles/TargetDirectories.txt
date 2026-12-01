@@ -1,7 +1,0 @@
-S:/Testing Projects/terminal player/build/CMakeFiles/sixelcinema_core.dir
-S:/Testing Projects/terminal player/build/CMakeFiles/benchmark_sixel.dir
-S:/Testing Projects/terminal player/build/CMakeFiles/sixelcinema.dir
-S:/Testing Projects/terminal player/build/CMakeFiles/test_render_frame.dir
-S:/Testing Projects/terminal player/build/CMakeFiles/test_play_sequence.dir
-S:/Testing Projects/terminal player/build/CMakeFiles/edit_cache.dir
-S:/Testing Projects/terminal player/build/CMakeFiles/rebuild_cache.dir

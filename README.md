@@ -1,0 +1,128 @@
+# SixelCinema
+
+High-performance terminal video player in C++20 for Sixel-capable terminals (Windows Terminal 1.22+, Foot, WezTerm, Mintty, iTerm2, XTerm), powered by FFmpeg, `miniaudio`, AVX2 SIMD acceleration, and **24-bit Sliced Sixel** output.
+
+---
+
+## Features
+
+- **24-Bit Sliced Sixel Output (Default)**
+  - Partitions each frame into cell-aligned **60px horizontal strips** (3 terminal rows = 10 Sixel bands), assigning an independent adaptive palette (up to 256 colors per strip, thousands of colors per frame) matched directly in 24-bit RGB space via **AVX2 Redmean perceptual distance**.
+  - Eliminates color banding and dither grain in HD video while preserving razor-sharp edges and readable subtitles.
+- **Legacy 8-Bit Modes & Optional Dithering**
+  - Supports single-palette 8-bit adaptive quantization (Oklab 3D LUT) and fixed XTerm-256 mode.
+  - Defaults to **Zero Noise** (`DitherMode::None`), with runtime toggling for **Subtle Blue Noise** (Christoph Peters 64×64×3 RGB) and **Bayer 8×8** ordered dithering.
+- **Hardware-Accelerated Media Pipeline**
+  - Uses `ffmpeg` (`-hwaccel auto`) and `ffprobe` pipes to decode local files or network streams (`http://`, `https://`, `rtsp://`).
+  - Automatic aspect-ratio scaling and optional letterboxing.
+- **Audio-Master Clock Synchronization**
+  - Plays PCM audio (`s16le`, stereo, 48 kHz) via embedded [`miniaudio.h`](include/audio/miniaudio.h) with a lock-free ring buffer and audio-clock-driven frame pacing / frame dropping.
+- **Synchronized Terminal Rendering & OSD**
+  - Wraps frames in DEC Synchronized Update (`\033[?2026h ... \033[?2026l`) for tear-free playback.
+  - Built-in RGB24 On-Screen Display (timeline, timestamps, pause state, volume/mute, status messages) and RAII alternate-screen / raw-input cleanup.
+
+---
+
+## Requirements
+
+- **C++20 compiler** with **AVX2** support (MSVC 2022+, GCC, or Clang)
+- **CMake 3.20+** (and Ninja or your preferred generator)
+- **FFmpeg & FFprobe** installed and reachable via:
+  - `FFMPEG_PATH` / `FFPROBE_PATH` environment variables, or
+  - System `PATH`, or
+  - On Windows: Scoop (`%USERPROFILE%\scoop\apps\ffmpeg\current\bin\`), Chocolatey, or `C:\ffmpeg\bin\`
+- **Sixel-capable terminal emulator** (e.g., Windows Terminal 1.22+, Foot, WezTerm, Mintty, iTerm2, XTerm)
+
+---
+
+## Building
+
+### Windows (MSVC + Ninja)
+
+From an **x64 Native Tools Command Prompt for VS 2022** (or after running `vcvars64.bat`):
+
+```powershell
+cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+ninja -C build
+```
+
+### Linux / macOS
+
+```bash
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+```
+
+Build outputs in `build/`:
+- `sixelcinema` — main video player
+- `benchmark_sixel` — SIMD & Sixel pipeline benchmark
+- `test_render_frame` — single-frame / synthetic Sixel render test
+- `test_play_sequence` — multi-frame sequence test
+
+---
+
+## Usage
+
+```bash
+sixelcinema <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <none|blue_noise|bayer>] [--palette <24bit|adaptive8|xterm256>]
+```
+
+### CLI Options
+
+| Flag | Description |
+| :--- | :--- |
+| `[max_width] [max_height]` | Optional maximum render resolution (clamped up to `1920x1080`; defaults to detected terminal pixel size) |
+| `--no-letterbox` | Disable black letterbox/pillarbox padding |
+| `--dither <mode>` | `none` (default, zero noise), `blue_noise`, or `bayer` |
+| `--palette <mode>` | `24bit` (default, 24-bit Sliced Sixel), `adaptive8` (single-frame Oklab palette), or `xterm256` (fixed XTerm-256) |
+
+### Keyboard Controls (MPV-Style)
+
+| Key | Action |
+| :--- | :--- |
+| `q` / `ESC` | Quit |
+| `Space` / `p` | Pause / Resume |
+| `Left` / `h` | Seek `-5s` |
+| `Right` / `l` | Seek `+5s` |
+| `Down` / `j` | Seek `-60s` |
+| `Up` / `k` | Seek `+60s` |
+| `9` / `0` | Volume `-5%` / `+5%` |
+| `m` | Toggle Mute |
+| `o` | Toggle OSD |
+| `d` | Cycle Dither (`None` → `Subtle Blue Noise` → `Bayer 8x8`) |
+| `a` | Switch to 24-bit TrueColor Sixel |
+| `r` | Reset to 8-bit XTerm-256 (Oklab) |
+
+---
+
+## Testing & Diagnostics
+
+Run the built-in test and benchmark binaries after building:
+
+```bash
+./build/benchmark_sixel
+./build/test_render_frame
+./build/test_play_sequence
+```
+
+To decode a generated `.sixel` file back into a PNG for inspection (requires Python `numpy` and `Pillow`):
+
+```bash
+python tests/decode_sixel.py test_24bit_sixel.sixel preview.png
+```
+
+---
+
+## Project Structure
+
+```text
+├── CMakeLists.txt
+├── include/
+│   ├── audio/        # AudioEngine + miniaudio.h
+│   ├── media/        # FFmpegPipeDecoder + VideoFrame
+│   ├── sixel/        # Palette, SixelEncoder, BayerDither, BlueNoise, AVX2/Scalar bitpackers
+│   ├── terminal/     # TerminalInfo + RAII TerminalScope
+│   └── ui/           # OsdRenderer
+├── src/              # C++20 implementations + main.cpp
+└── tests/            # benchmark_sixel, test_render_frame, test_play_sequence, decode_sixel.py
+```

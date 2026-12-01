@@ -1,7 +1,3 @@
-# =========================================================================
-# SixelCinema Git Ignore Configuration
-# =========================================================================
-
 # Build Directories & CMake Cache
 build/
 bin/
@@ -35,6 +31,16 @@ Test/
 *.yuv
 *.tmp
 *.log
+
+# Internal Planning & Agent Markdown Docs (keep README.md tracked)
+architecture.md
+design.md
+memory.md
+prd.md
+rules.md
+tasks.md
+.ua/
+.understand-anything/
 
 # IDE & Editor Specific Files
 .vs/
