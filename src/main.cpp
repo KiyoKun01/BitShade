@@ -62,7 +62,7 @@ int main(int argc, char* argv[]) {
         std::cout << "=========================================================\n";
         std::cout << " SixelCinema - High-Performance Terminal Video Player\n";
         std::cout << "=========================================================\n";
-        std::cout << "Usage: sixelcinema <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <none|blue_noise|bayer>] [--palette <adaptive|xterm256>]\n\n";
+        std::cout << "Usage: sixelcinema <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <none|blue_noise|bayer>] [--palette <24bit|adaptive8|xterm256>]\n\n";
         std::cout << "Controls (MPV Keybindings):\n";
         std::cout << "  [q / ESC]       Quit\n";
         std::cout << "  [Space / p]     Pause / Resume\n";
@@ -74,42 +74,54 @@ int main(int argc, char* argv[]) {
         std::cout << "  [m]             Toggle Mute\n";
         std::cout << "  [o]             Toggle On-Screen Display (OSD)\n";
         std::cout << "  [d]             Cycle Dither Mode (None / Blue Noise / Bayer)\n";
-        std::cout << "  [a]             Re-extract Exact Colors (Adaptive Palette)\n";
-        std::cout << "  [r]             Reset Palette to XTerm-256 (Oklab)\n";
+        std::cout << "  [a]             Switch to 24-bit TrueColor Sixel\n";
+        std::cout << "  [r]             Reset Palette to 8-bit XTerm-256 (Oklab)\n";
         return 0;
     }
 
     std::string video_path = argv[1];
     bool letterbox = true;
-    sixel::DitherMode dither_mode = sixel::DitherMode::None; // Default to ZERO NOISE (clean, sharp)
-    bool use_adaptive_palette = true;                        // Default to EXACT COLORS (adaptive palette)
+    sixel::DitherMode dither_mode = sixel::DitherMode::None;      // Default to ZERO NOISE (clean, sharp, like actual player)
+    bool use_truecolor_sixel = true;                             // Default to 24-bit Sliced Sixel output
+    bool use_adaptive_palette = true;
 
-    for (int i = 1; i < argc; ++i) {
+    auto dims = terminal::TerminalInfo::getDimensions();
+    uint32_t max_width = dims.pixel_width;
+    uint32_t max_height = dims.pixel_height;
+    int pos_dim_idx = 0;
+
+    for (int i = 2; i < argc; ++i) {
         std::string arg = argv[i];
         if (arg == "--no-letterbox") {
             letterbox = false;
         } else if (arg == "--fixed-palette" || arg == "--palette=xterm256") {
+            use_truecolor_sixel = false;
             use_adaptive_palette = false;
         } else if (arg == "--palette" && i + 1 < argc) {
             std::string p = argv[++i];
-            if (p == "xterm256" || p == "fixed") use_adaptive_palette = false;
-            else use_adaptive_palette = true;
+            if (p == "xterm256" || p == "fixed") {
+                use_truecolor_sixel = false;
+                use_adaptive_palette = false;
+            } else if (p == "8bit" || p == "adaptive8" || p == "adaptive") {
+                use_truecolor_sixel = false;
+                use_adaptive_palette = true;
+            } else {
+                use_truecolor_sixel = true;
+                use_adaptive_palette = true;
+            }
         } else if (arg == "--dither" && i + 1 < argc) {
             std::string d = argv[++i];
             if (d == "blue_noise" || d == "bluenoise" || d == "chafa") dither_mode = sixel::DitherMode::BlueNoise;
             else if (d == "bayer") dither_mode = sixel::DitherMode::Bayer;
             else dither_mode = sixel::DitherMode::None;
+        } else if (!arg.empty() && arg[0] != '-') {
+            int val = std::atoi(arg.c_str());
+            if (val > 0) {
+                if (pos_dim_idx == 0) max_width = static_cast<uint32_t>(val);
+                else if (pos_dim_idx == 1) max_height = static_cast<uint32_t>(val);
+                pos_dim_idx++;
+            }
         }
-    }
-
-    auto dims = terminal::TerminalInfo::getDimensions();
-    uint32_t max_width = dims.pixel_width;
-    uint32_t max_height = dims.pixel_height;
-
-    // Optional manual resolution overrides
-    if (argc >= 4 && argv[2][0] != '-') {
-        max_width = static_cast<uint32_t>(std::atoi(argv[2]));
-        max_height = static_cast<uint32_t>(std::atoi(argv[3]));
     }
 
     if (max_width == 0 || max_width > 1920) max_width = 1280;
@@ -147,6 +159,10 @@ int main(int argc, char* argv[]) {
     std::string sixel_buffer;
     bool is_first_frame = true;
     bool palette_adapted = false;
+    uint32_t frames_since_palette_update = 0;
+    float last_palette_mean_r = 0.0f;
+    float last_palette_mean_g = 0.0f;
+    float last_palette_mean_b = 0.0f;
     bool is_paused = false;
     double current_position = 0.0;
 
@@ -184,24 +200,28 @@ int main(int argc, char* argv[]) {
                 decoder.seek(current_position);
                 audio_engine.seek(current_position);
                 palette_adapted = false;
+                frames_since_palette_update = 0;
                 encoder.resetDelta();
             } else if (key == 'l') { // Seek +5s
                 current_position += 5.0;
                 decoder.seek(current_position);
                 audio_engine.seek(current_position);
                 palette_adapted = false;
+                frames_since_palette_update = 0;
                 encoder.resetDelta();
             } else if (key == 'j') { // Seek -60s
                 current_position = std::max(0.0, current_position - 60.0);
                 decoder.seek(current_position);
                 audio_engine.seek(current_position);
                 palette_adapted = false;
+                frames_since_palette_update = 0;
                 encoder.resetDelta();
             } else if (key == 'k') { // Seek +60s
                 current_position += 60.0;
                 decoder.seek(current_position);
                 audio_engine.seek(current_position);
                 palette_adapted = false;
+                frames_since_palette_update = 0;
                 encoder.resetDelta();
             } else if (key == '9') { // Volume down
                 audio_engine.setVolume(audio_engine.getVolume() - 0.05f);
@@ -214,27 +234,28 @@ int main(int argc, char* argv[]) {
             } else if (key == 'd') { // Cycle dither mode
                 if (dither_mode == sixel::DitherMode::None) {
                     dither_mode = sixel::DitherMode::BlueNoise;
-                    osd_state.custom_message = "Dither: Blue Noise (Chafa)";
+                    osd_state.custom_message = "Dither: Subtle Blue Noise";
                 } else if (dither_mode == sixel::DitherMode::BlueNoise) {
                     dither_mode = sixel::DitherMode::Bayer;
                     osd_state.custom_message = "Dither: Bayer 8x8";
                 } else {
                     dither_mode = sixel::DitherMode::None;
-                    osd_state.custom_message = "Dither: None (Zero Noise)";
+                    osd_state.custom_message = "Dither: None (Zero Noise, Actual Player)";
                 }
                 encoder.resetDelta();
-            } else if (key == 'a') { // Adaptive palette
-                if (!frame.rgb_data.empty()) {
-                    if (palette.buildAdaptivePalette(frame.rgb_data.data(), render_width, render_height)) {
-                        encoder.resetDelta();
-                        osd_state.custom_message = "Palette: Exact Video Colors";
-                    }
-                }
-            } else if (key == 'r') { // Reset palette
+            } else if (key == 'a') { // 24-bit TrueColor Sixel
+                use_truecolor_sixel = true;
+                use_adaptive_palette = true;
+                encoder.resetDelta();
+                osd_state.custom_message = "Color: 24-bit TrueColor Sixel";
+            } else if (key == 'r') { // Reset palette to 8-bit XTerm-256
+                use_truecolor_sixel = false;
+                use_adaptive_palette = false;
                 palette.resetToXterm256();
                 palette_adapted = false;
+                frames_since_palette_update = 0;
                 encoder.resetDelta();
-                osd_state.custom_message = "Palette: XTerm-256 (Oklab)";
+                osd_state.custom_message = "Palette: 8-bit XTerm-256 (Oklab)";
             }
         }
 
@@ -252,10 +273,50 @@ int main(int argc, char* argv[]) {
             break;
         }
 
-        if (use_adaptive_palette && !palette_adapted) {
-            if (palette.buildAdaptivePalette(frame.rgb_data.data(), render_width, render_height)) {
-                palette_adapted = true;
-                encoder.resetDelta();
+        if (!use_truecolor_sixel && use_adaptive_palette) {
+            auto metrics = sixel::Palette::analyzeFrame(frame.rgb_data.data(), render_width, render_height);
+
+            bool should_adapt = false;
+            if (metrics.valid_range) {
+                if (!palette_adapted) {
+                    // Initial adaptation on first illuminated frame
+                    should_adapt = true;
+                } else if (!palette.hasColor() && metrics.has_color) {
+                    // Monochrome to color transition (e.g. B&W intro -> full color scene)
+                    should_adapt = true;
+                } else if (frames_since_palette_update >= 15 && metrics.max_val >= palette.getMaxVal() + 40) {
+                    // Dynamic range expansion (e.g. fade-in completing to full brightness)
+                    should_adapt = true;
+                } else if (frames_since_palette_update >= 15 && metrics.max_chroma >= palette.getMaxChroma() + 40) {
+                    // Color saturation expansion (e.g. colorful elements emerging)
+                    should_adapt = true;
+                } else if (frames_since_palette_update >= 30) {
+                    // Scene cut detection: significant mean RGB shift
+                    float diff = std::abs(metrics.mean_r - last_palette_mean_r) +
+                                 std::abs(metrics.mean_g - last_palette_mean_g) +
+                                 std::abs(metrics.mean_b - last_palette_mean_b);
+                    if (diff > 45.0f) {
+                        should_adapt = true;
+                    } else if (frames_since_palette_update >= 180 && diff > 20.0f) {
+                        // Gradual lighting/color shift over time
+                        should_adapt = true;
+                    }
+                }
+            }
+
+            if (should_adapt) {
+                if (palette.buildAdaptivePalette(frame.rgb_data.data(), render_width, render_height)) {
+                    palette_adapted = true;
+                    frames_since_palette_update = 0;
+                    last_palette_mean_r = metrics.mean_r;
+                    last_palette_mean_g = metrics.mean_g;
+                    last_palette_mean_b = metrics.mean_b;
+                    encoder.resetDelta();
+                } else {
+                    frames_since_palette_update++;
+                }
+            } else {
+                frames_since_palette_update++;
             }
         }
 
@@ -291,17 +352,28 @@ int main(int argc, char* argv[]) {
             ui::OsdRenderer::render(frame.rgb_data.data(), render_width, render_height, osd_state);
         }
 
-        // Encode frame to Sixel with full palette definition header on every frame
-        encoder.encodeRGB(
-            frame.rgb_data.data(),
-            render_width,
-            render_height,
-            sixel_buffer,
-            true, // Always emit palette header so terminal color registers never revert
-            true, // Synchronized update (\033[?2026h)
-            false, // Send complete frames for flawless, rock-solid display
-            dither_mode
-        );
+        // Encode frame to 24-bit Sliced Sixel (or legacy 8-bit indexed Sixel)
+        if (use_truecolor_sixel) {
+            encoder.encodeRGB24Sixel(
+                frame.rgb_data.data(),
+                render_width,
+                render_height,
+                sixel_buffer,
+                true, // Synchronized update (\033[?2026h)
+                dither_mode
+            );
+        } else {
+            encoder.encodeRGB(
+                frame.rgb_data.data(),
+                render_width,
+                render_height,
+                sixel_buffer,
+                true, // Always emit palette header so terminal color registers never revert
+                true, // Synchronized update (\033[?2026h)
+                false, // Send complete frames for flawless, rock-solid display
+                dither_mode
+            );
+        }
         is_first_frame = false;
 
         // Atomic write to terminal output

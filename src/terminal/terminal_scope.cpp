@@ -108,8 +108,8 @@ void TerminalScope::setupConsole() {
     }
 #endif
 
-    // Switch to alternate screen, hide cursor, disable line wrap, clear screen
-    std::cout << "\033[?1049h\033[?25l\033[?7l\033[2J\033[H" << std::flush;
+    // Switch to alternate screen, hide cursor, disable line wrap, reset DECSDM (allow cursor positioning), clear screen
+    std::cout << "\033[?1049h\033[?25l\033[?7l\033[?80l\033[2J\033[H" << std::flush;
     m_active = true;
 }
 

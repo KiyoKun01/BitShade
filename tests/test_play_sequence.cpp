@@ -7,9 +7,10 @@
 
 using namespace sixelcinema;
 
-int main() {
-    std::string video_path = "C:\\Users\\Acer\\Downloads\\123.mp4";
-    std::cout << "[+] Opening video: " << video_path << "\n";
+int main(int argc, char* argv[]) {
+    std::string video_path = (argc > 1) ? argv[1] : "C:\\Users\\Acer\\Downloads\\Color banding test.mp4";
+    int max_frames = (argc > 2) ? std::stoi(argv[2]) : 150;
+    std::cout << "[+] Opening video: " << video_path << " (frames: " << max_frames << ")\n";
 
     media::FFmpegPipeDecoder decoder;
     if (!decoder.open(video_path, 1280, 720, true)) {
@@ -28,23 +29,62 @@ int main() {
     media::VideoFrame frame;
     std::string sixel_buffer;
     bool is_first_frame = true;
-    bool palette_dirty = false;
+    bool palette_adapted = false;
+    uint32_t frames_since_palette_update = 0;
+    float last_palette_mean_r = 0.0f;
+    float last_palette_mean_g = 0.0f;
+    float last_palette_mean_b = 0.0f;
 
-    // Simulate main.cpp loop for 50 frames (2 seconds at 25 fps)
-    for (int frame_idx = 0; frame_idx < 55; ++frame_idx) {
+    for (int frame_idx = 0; frame_idx < max_frames; ++frame_idx) {
         if (!decoder.readFrame(frame)) {
             std::cout << "EOF at frame " << frame_idx << "\n";
             break;
         }
 
-        if (use_adaptive_palette && (is_first_frame || !palette_dirty)) {
-            static bool s_palette_adapted = false;
-            if (!s_palette_adapted) {
-                if (palette.buildAdaptivePalette(frame.rgb_data.data(), render_width, render_height)) {
-                    palette_dirty = true;
-                    s_palette_adapted = true;
-                    encoder.resetDelta();
+        if (use_adaptive_palette) {
+            auto metrics = sixel::Palette::analyzeFrame(frame.rgb_data.data(), render_width, render_height);
+            bool should_adapt = false;
+
+            if (metrics.valid_range) {
+                if (!palette_adapted) {
+                    should_adapt = true;
+                    std::cout << "[*] Frame " << frame_idx << ": Initial palette adaptation (has_color=" << metrics.has_color << ")\n";
+                } else if (!palette.hasColor() && metrics.has_color) {
+                    should_adapt = true;
+                    std::cout << "[*] Frame " << frame_idx << ": Monochrome -> Color transition detected!\n";
+                } else if (frames_since_palette_update >= 15 && metrics.max_val >= palette.getMaxVal() + 40) {
+                    should_adapt = true;
+                    std::cout << "[*] Frame " << frame_idx << ": Dynamic range expansion (" << static_cast<int>(palette.getMaxVal()) << " -> " << static_cast<int>(metrics.max_val) << ")\n";
+                } else if (frames_since_palette_update >= 15 && metrics.max_chroma >= palette.getMaxChroma() + 40) {
+                    should_adapt = true;
+                    std::cout << "[*] Frame " << frame_idx << ": Color saturation expansion (" << static_cast<int>(palette.getMaxChroma()) << " -> " << static_cast<int>(metrics.max_chroma) << ")\n";
+                } else if (frames_since_palette_update >= 30) {
+                    float diff = std::abs(metrics.mean_r - last_palette_mean_r) +
+                                 std::abs(metrics.mean_g - last_palette_mean_g) +
+                                 std::abs(metrics.mean_b - last_palette_mean_b);
+                    if (diff > 45.0f) {
+                        should_adapt = true;
+                        std::cout << "[*] Frame " << frame_idx << ": Scene cut detected (diff=" << diff << ")\n";
+                    } else if (frames_since_palette_update >= 180 && diff > 20.0f) {
+                        should_adapt = true;
+                        std::cout << "[*] Frame " << frame_idx << ": Periodic palette shift (diff=" << diff << ")\n";
+                    }
                 }
+            }
+
+            if (should_adapt) {
+                if (palette.buildAdaptivePalette(frame.rgb_data.data(), render_width, render_height)) {
+                    palette_adapted = true;
+                    frames_since_palette_update = 0;
+                    last_palette_mean_r = metrics.mean_r;
+                    last_palette_mean_g = metrics.mean_g;
+                    last_palette_mean_b = metrics.mean_b;
+                    encoder.resetDelta();
+                } else {
+                    frames_since_palette_update++;
+                }
+            } else {
+                frames_since_palette_update++;
             }
         }
 
@@ -53,18 +93,21 @@ int main() {
             render_width,
             render_height,
             sixel_buffer,
-            is_first_frame || palette_dirty || (frame_idx == 50),
+            true, // Always emit palette header
             true,
-            !palette_dirty && (frame_idx != 50),
+            false,
             dither_mode
         );
         is_first_frame = false;
-        palette_dirty = false;
 
-        if (frame_idx == 50) {
-            std::ofstream f("frame_at_2sec.sixel", std::ios::binary);
+        if (frame_idx == 115) {
+            std::ofstream f("Test/test_color_banding_f115.sixel", std::ios::binary);
             f.write(sixel_buffer.data(), sixel_buffer.size());
-            std::cout << "[+] Saved frame_at_2sec.sixel at frame 50 (pts_ms=" << frame.pts_ms << ")\n";
+            std::cout << "[+] Saved Test/test_color_banding_f115.sixel at frame 115 (pts_ms=" << frame.pts_ms << ")\n";
+        } else if (frame_idx == 840) {
+            std::ofstream f("Test/test_color_banding_f840.sixel", std::ios::binary);
+            f.write(sixel_buffer.data(), sixel_buffer.size());
+            std::cout << "[+] Saved Test/test_color_banding_f840.sixel at frame 840 (pts_ms=" << frame.pts_ms << ")\n";
         }
     }
 

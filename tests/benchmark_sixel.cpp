@@ -116,7 +116,22 @@ int main() {
         std::cout << "  [Total Pipeline Time per Frame]:     " << total_frame_ms << " ms\n";
         std::cout << "  [Theoretical Maximum Frame Rate]:    " << theoretical_fps << " FPS\n";
         std::cout << "  [Average Sixel Payload Size]:        " << avg_payload_kb << " KB / frame\n";
-        std::cout << "  [Required PTY Bandwidth at 60 FPS]:  " << data_rate_60fps << " MB/s\n\n";
+        std::cout << "  [Required PTY Bandwidth at 60 FPS]:  " << data_rate_60fps << " MB/s\n";
+
+        // Benchmark 24-bit TrueColor Sliced Sixel (Zero Noise)
+        std::vector<double> tc_times;
+        size_t tc_bytes = 0;
+        for (uint32_t i = 0; i < res.iterations; ++i) {
+            auto start = std::chrono::high_resolution_clock::now();
+            encoder.encodeRGB24Sixel(frame.data(), res.w, res.h, sixel_out, true, DitherMode::None);
+            auto finish = std::chrono::high_resolution_clock::now();
+            tc_times.push_back(std::chrono::duration<double, std::milli>(finish - start).count());
+            tc_bytes += sixel_out.size();
+        }
+        double avg_tc = std::accumulate(tc_times.begin(), tc_times.end(), 0.0) / tc_times.size();
+        double avg_tc_kb = (tc_bytes / res.iterations) / 1024.0;
+        std::cout << "  [3] 24-bit Sliced Sixel (Zero Noise): " << avg_tc << " ms ("
+                  << (1000.0 / avg_tc) << " FPS, " << avg_tc_kb << " KB/frame)\n\n";
     }
 
     std::cout << "=========================================================\n";

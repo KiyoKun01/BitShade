@@ -25,6 +25,10 @@ void BayerDither::ditherAndIndex(
     DitherMode mode,
     int32_t spread
 ) {
+    if (spread <= 0) {
+        spread = (mode == DitherMode::BlueNoise) ? 6 : 8;
+    }
+
     if (mode == DitherMode::BlueNoise) {
         // High-Quality Blue Noise Dithering (Chafa reference: Christoph Peters 64x64x3 RGB)
         for (uint32_t y = 0; y < height; ++y) {

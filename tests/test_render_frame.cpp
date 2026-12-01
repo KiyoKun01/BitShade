@@ -76,6 +76,18 @@ int main(int argc, char* argv[]) {
         std::cout << "[+] Wrote test_bayer.sixel (" << out.size() << " bytes)\n";
     }
 
+    // 4. 24-bit TrueColor Sliced Sixel (Zero Noise, Per-Strip Optimal 24-bit Palettes)
+    {
+        sixel::Palette pal;
+        sixel::SixelEncoder enc(pal);
+        std::string out;
+        enc.encodeRGB24Sixel(frame.rgb_data.data(), w, h, out, true, sixel::DitherMode::None);
+
+        std::ofstream f("test_24bit_sixel.sixel", std::ios::binary);
+        f.write(out.data(), out.size());
+        std::cout << "[+] Wrote test_24bit_sixel.sixel (" << out.size() << " bytes) [24-BIT SLICED SIXEL, ZERO NOISE]\n";
+    }
+
     decoder.close();
     std::cout << "[+] Done!\n";
     return 0;

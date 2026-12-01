@@ -5,12 +5,6 @@
 
 namespace sixelcinema::sixel {
 
-enum class DitherMode {
-    BlueNoise,   // Christoph Peters 64x64x3 RGB Void-and-Cluster (Chafa default, filmic & smooth)
-    Bayer,       // 8x8 Ordered Bayer matrix
-    None         // Direct nearest-neighbor quantization
-};
-
 class BayerDither {
 public:
     static constexpr uint32_t kBayerSize = 8;
@@ -32,7 +26,7 @@ public:
         uint32_t width,
         uint32_t height,
         const Palette& palette,
-        DitherMode mode = DitherMode::None,
+        DitherMode mode = DitherMode::BlueNoise,
         int32_t spread = 0
     );
 

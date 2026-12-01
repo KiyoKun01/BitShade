@@ -45,9 +45,11 @@ TerminalDimensions TerminalInfo::getDimensions() {
     }
 #endif
 
-    // Compute pixel resolution from cell size
+    // Compute pixel resolution from cell size.
+    // On Windows Terminal, Sixel virtual cell size is 10x20; clamp pixel_height to rows * 20
+    // so multi-strip Sixel never overflows the bottom row and triggers scroll.
     dims.pixel_width = std::max(640u, dims.cols * dims.cell_width);
-    dims.pixel_height = std::max(360u, dims.rows * dims.cell_height);
+    dims.pixel_height = std::max(360u, dims.rows * std::min(dims.cell_height, 20u));
 
     return dims;
 }

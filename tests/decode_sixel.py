@@ -35,7 +35,7 @@ def parse_sixel(filename, out_filename):
             while j < L and (stream[j] in b'0123456789;'):
                 j += 1
             param = stream[i+1:j].split(b';')
-            if len(param) == 1:
+            if len(param) == 1 and len(param[0]) > 0:
                 cur_color = int(param[0])
             elif len(param) == 5:
                 idx = int(param[0])

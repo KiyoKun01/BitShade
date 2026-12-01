@@ -43,6 +43,19 @@ public:
         bool emit_palette = true,
         bool use_synchronized_update = true,
         bool use_delta = true,
+        DitherMode dither_mode = DitherMode::BlueNoise
+    );
+
+    /**
+     * @brief Encode RGB24 frame into 24-bit Sliced Sixel (independent <=256-color palette per 60px strip),
+     *        preserving full HD pixel resolution and >45-50 dB TrueColor fidelity with zero dither noise.
+     */
+    void encodeRGB24Sixel(
+        const uint8_t* rgb_data,
+        uint32_t width,
+        uint32_t height,
+        std::string& output,
+        bool use_synchronized_update = true,
         DitherMode dither_mode = DitherMode::None
     );
 
@@ -55,12 +68,22 @@ private:
     const Palette& m_palette;
     std::vector<uint8_t> m_indexed_scratch;
     std::vector<char> m_band_chars_scratch;
+    Palette::QuantizeScratch m_quant_scratch;
+    std::vector<uint8_t> m_dummy_row_scratch;
 
     // Delta-band temporal cache
     bool m_has_prev_frame{false};
     std::vector<uint8_t> m_prev_indexed;
 
     void appendRLE(const char* chars, uint32_t length, std::string& out);
+    void appendBandData(
+        const uint8_t* indexed_data,
+        uint32_t width,
+        uint32_t height,
+        uint32_t max_colors,
+        std::string& output,
+        bool delta_active
+    );
 };
 
 } // namespace sixelcinema::sixel

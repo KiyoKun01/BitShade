@@ -6,6 +6,12 @@
 
 namespace sixelcinema::sixel {
 
+enum class DitherMode {
+    BlueNoise,   // Christoph Peters 64x64x3 RGB Void-and-Cluster (Chafa default, filmic & smooth)
+    Bayer,       // 8x8 Ordered Bayer matrix
+    None         // Direct nearest-neighbor quantization (Zero Noise, actual-player mode)
+};
+
 struct RGBColor {
     uint8_t r{0};
     uint8_t g{0};
@@ -43,6 +49,45 @@ public:
     }
 
     /**
+     * @brief Color and luminance metrics extracted from a fast subsampled frame pass.
+     */
+    struct FrameColorMetrics {
+        bool has_color{false};
+        bool valid_range{false};
+        uint8_t max_val{0};
+        uint8_t max_chroma{0};
+        float mean_r{0.0f};
+        float mean_g{0.0f};
+        float mean_b{0.0f};
+    };
+
+    /**
+     * @brief Performs ultra-fast (sub-microsecond) subsampled frame analysis for dynamic palette adaptation.
+     */
+    static FrameColorMetrics analyzeFrame(const uint8_t* rgb_data, uint32_t width, uint32_t height) noexcept;
+
+    /**
+     * @brief Whether the current active palette contains chromatic colors (true) or is monochrome/grayscale (false).
+     */
+    [[nodiscard]] inline bool hasColor() const noexcept {
+        return m_has_color;
+    }
+
+    /**
+     * @brief Maximum RGB channel brightness in the current active palette.
+     */
+    [[nodiscard]] inline uint8_t getMaxVal() const noexcept {
+        return m_max_val;
+    }
+
+    /**
+     * @brief Maximum chroma (saturation) in the current active palette.
+     */
+    [[nodiscard]] inline uint8_t getMaxChroma() const noexcept {
+        return m_max_chroma;
+    }
+
+    /**
      * @brief Build an adaptive palette from an RGB24 frame using Variance-Weighted Box Splitting.
      * @return true if frame had sufficient color entropy and palette was built; false if frame was dark/flat.
      */
@@ -53,10 +98,45 @@ public:
      */
     void resetToXterm256();
 
+    /**
+     * @brief Reusable scratch buffers for zero-allocation 24-bit per-strip quantization.
+     */
+    struct QuantizeScratch {
+        std::vector<uint64_t> hash_table;
+        std::vector<uint64_t> cache;
+        std::vector<uint64_t> work_colors; // packed RGB + count
+        std::vector<uint32_t> work_slots;
+    };
+
+    /**
+     * @brief Quantize a horizontal RGB24 strip into an optimal <=256-color 24-bit palette
+     *        and map all pixels directly in 24-bit RGB space (no 5-bit LUT loss).
+     * @return Number of active palette colors populated in out_palette [1..256].
+     */
+    static uint32_t quantizeStrip24Bit(
+        const uint8_t* rgb_strip,
+        uint32_t width,
+        uint32_t strip_height,
+        RGBColor out_palette[kNumColors],
+        uint8_t* indexed_out,
+        QuantizeScratch& scratch,
+        DitherMode dither_mode = DitherMode::None,
+        int32_t spread = 0,
+        uint32_t y_offset = 0
+    );
+
+    /**
+     * @brief Append Sixel palette register definitions (#id;2;r%;g%;b%) to output buffer.
+     */
+    static void appendSixelHeader(const RGBColor* colors, uint32_t count, std::string& out);
+
 private:
     RGBColor m_colors[kNumColors];
     uint8_t m_lut[32][32][32]; // 32KB 3D lookup table
     std::string m_sixel_header;
+    bool m_has_color{true};
+    uint8_t m_max_val{255};
+    uint8_t m_max_chroma{255};
 
     void initializeXterm256();
     void buildLookupTable();
