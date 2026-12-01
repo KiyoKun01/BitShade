@@ -126,3 +126,7 @@ python tests/decode_sixel.py test_24bit_sixel.sixel preview.png
 ├── src/              # C++20 implementations + main.cpp
 └── tests/            # benchmark_sixel, test_render_frame, test_play_sequence, decode_sixel.py
 ```
+
+## License
+
+Licensed under the [GNU GPLv3](LICENSE).
