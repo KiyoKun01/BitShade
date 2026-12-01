@@ -1,5 +1,6 @@
 # Build Directories & CMake Cache
 build/
+build-ci/
 build-deb/
 bin/
 out/

@@ -12,6 +12,7 @@
 #include <atomic>
 #include <iomanip>
 #include <algorithm>
+#include <cstdlib>
 
 #ifdef _WIN32
 #include <conio.h>

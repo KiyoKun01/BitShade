@@ -22,7 +22,6 @@ else()
         -Wextra
         -O3
         -mavx2
-        -mfma
     )
 endif()
 

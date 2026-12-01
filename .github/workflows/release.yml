@@ -26,32 +26,32 @@ jobs:
 
       - name: Configure and build
         run: |
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --parallel
+          cmake -B build-ci -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-ci --parallel
 
       - name: Run tests & benchmark
         run: |
-          ./build/test_render_frame
-          ./build/test_play_sequence
-          ./build/benchmark_sixel
+          ./build-ci/test_render_frame
+          ./build-ci/test_play_sequence
+          ./build-ci/benchmark_sixel
 
       - name: Build Debian (.deb) package
         run: |
           mkdir -p artifacts
-          (cd build && cpack -G DEB)
-          cp -v build/*.deb artifacts/
+          (cd build-ci && cpack -G DEB)
+          cp -v build-ci/*.deb artifacts/
 
       - name: Build Python sdist and Linux wheel
         run: |
           python3 -m pip install --upgrade pip build setuptools wheel
-          python3 -m build --sdist --outdir artifacts
-          TAV_PREBUILT_BINARY="$PWD/build/tav" python3 -m pip wheel --no-build-isolation --no-deps --wheel-dir artifacts .
+          python3 -m build --sdist --no-isolation --outdir artifacts
+          TAV_PREBUILT_BINARY="$PWD/build-ci/tav" python3 -m pip wheel --no-build-isolation --no-deps --wheel-dir artifacts .
 
       - name: Archive standalone Linux binary
         run: |
           VER="${GITHUB_REF_NAME#v}"
           if [ -z "$VER" ] || [ "$VER" = "main" ]; then VER="2.0.0"; fi
-          tar -czf "artifacts/tav-${VER}-linux-x86_64.tar.gz" -C build tav -C "$PWD" LICENSE README.md
+          tar -czf "artifacts/tav-${VER}-linux-x86_64.tar.gz" -C build-ci tav -C "$PWD" LICENSE README.md
 
       - uses: actions/upload-artifact@v4
         with:
@@ -81,7 +81,7 @@ jobs:
           cp packaging/arch/PKGBUILD /tmp/archbuild/
           git archive --format=tar.gz --prefix="Terminal-Player-${VER}/" HEAD > "/tmp/archbuild/tav-${VER}.tar.gz"
           chown -R builder:builder /tmp/archbuild
-          su - builder -c "cd /tmp/archbuild && makepkg -f --noconfirm"
+          su - builder -c "cd /tmp/archbuild && PKGEXT='.pkg.tar.zst' makepkg -f -d --noconfirm"
           cp -v /tmp/archbuild/*.pkg.tar.zst artifacts/
 
       - uses: actions/upload-artifact@v4
@@ -99,28 +99,29 @@ jobs:
           python-version: "3.12"
 
       - name: Configure and build (MSVC)
-        shell: cmd
+        shell: pwsh
         run: |
-          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          ninja -C build
+          cmake -B build-ci -A x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build-ci --config Release --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Run tests & benchmark
         shell: pwsh
         run: |
-          .\build\test_render_frame.exe
-          .\build\test_play_sequence.exe
-          .\build\benchmark_sixel.exe
+          .\build-ci\Release\test_render_frame.exe
+          .\build-ci\Release\test_play_sequence.exe
+          .\build-ci\Release\benchmark_sixel.exe
 
       - name: Build Windows wheel and zip archive
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path artifacts | Out-Null
           python -m pip install --upgrade pip setuptools wheel
-          $env:TAV_PREBUILT_BINARY = "$PWD\build\tav.exe"
+          $env:TAV_PREBUILT_BINARY = "$PWD\build-ci\Release\tav.exe"
           python -m pip wheel --no-build-isolation --no-deps --wheel-dir artifacts .
           $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "2.0.0" }
-          Compress-Archive -Path build\tav.exe, LICENSE, README.md -DestinationPath "artifacts\tav-$ver-windows-x64.zip"
+          Compress-Archive -Path build-ci\Release\tav.exe, LICENSE, README.md -DestinationPath "artifacts\tav-$ver-windows-x64.zip"
 
       - uses: actions/upload-artifact@v4
         with:

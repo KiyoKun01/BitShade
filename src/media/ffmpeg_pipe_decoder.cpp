@@ -5,6 +5,9 @@
 #include <vector>
 #include <filesystem>
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -60,7 +63,11 @@ std::string FFmpegPipeDecoder::findFFmpegBinary() {
     }
 #endif
 
+#ifdef _WIN32
     return "ffmpeg.exe";
+#else
+    return "ffmpeg";
+#endif
 }
 
 std::string FFmpegPipeDecoder::findFFprobeBinary() {
@@ -85,7 +92,11 @@ std::string FFmpegPipeDecoder::findFFprobeBinary() {
     }
 #endif
 
+#ifdef _WIN32
     return "ffprobe.exe";
+#else
+    return "ffprobe";
+#endif
 }
 
 bool FFmpegPipeDecoder::probeMedia(const std::string& filepath, MediaMetadata& out_meta) {

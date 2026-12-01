@@ -9,6 +9,7 @@
 #include <thread>
 #include <mutex>
 #include <vector>
+#include <cstdio>
 #include <cstring>
 #include <algorithm>
 
