@@ -1,8 +1,9 @@
 #include "ui/osd_renderer.hpp"
 
 #include <algorithm>
-#include <cstdio>
 #include <cmath>
+#include <cstdio>
+#include <cstring>
 
 namespace tav::ui {
 

@@ -12,6 +12,7 @@
 #include <atomic>
 #include <iomanip>
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 
 #ifdef _WIN32

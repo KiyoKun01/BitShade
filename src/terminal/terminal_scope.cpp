@@ -48,7 +48,8 @@ static void posixSignalHandler(int sig) {
     (void)sig;
     if (!g_is_restored.exchange(true)) {
         const char reset_seq[] = "\033[?7h\033[?25h\033[?1049l\033[0m";
-        (void)write(STDOUT_FILENO, reset_seq, sizeof(reset_seq) - 1);
+        ssize_t written = write(STDOUT_FILENO, reset_seq, sizeof(reset_seq) - 1);
+        (void)written;
         if (g_termios_saved) {
             tcsetattr(STDIN_FILENO, TCSANOW, &g_orig_termios_data);
         }
