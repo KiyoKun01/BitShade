@@ -260,25 +260,34 @@ void OsdRenderer::render(
     uint32_t height,
     const OsdState& state
 ) {
-    if (!state.visible || height < 40 || width < 200) return;
+    if (!state.visible || height < kBarHeight || width < 200) return;
 
-    // Dark semi-transparent bar across bottom 26 pixels
-    uint32_t bar_height = 26;
-    uint32_t bar_y = height - bar_height;
+    // Dedicated dark control bar across bottom kBarHeight pixels (below the video)
+    const uint32_t bar_y = height - kBarHeight;
 
-    for (uint32_t y = bar_y; y < height; ++y) {
-        uint8_t* row = rgb_data + (y * width * 3);
+    // Subtle 1px top separator line
+    {
+        uint8_t* border = rgb_data + (static_cast<size_t>(bar_y) * width * 3);
         for (uint32_t x = 0; x < width; ++x) {
-            // Darken by 75% for contrast
-            row[x * 3 + 0] = row[x * 3 + 0] / 4;
-            row[x * 3 + 1] = row[x * 3 + 1] / 4;
-            row[x * 3 + 2] = row[x * 3 + 2] / 4;
+            border[x * 3 + 0] = 44;
+            border[x * 3 + 1] = 44;
+            border[x * 3 + 2] = 52;
+        }
+    }
+
+    // Solid dark charcoal bar background
+    for (uint32_t y = bar_y + 1; y < height; ++y) {
+        uint8_t* row = rgb_data + (static_cast<size_t>(y) * width * 3);
+        for (uint32_t x = 0; x < width; ++x) {
+            row[x * 3 + 0] = 16;
+            row[x * 3 + 1] = 16;
+            row[x * 3 + 2] = 20;
         }
     }
 
     // Format timecode
-    int32_t cur_sec = static_cast<int32_t>(state.current_seconds);
-    int32_t dur_sec = static_cast<int32_t>(state.duration_seconds);
+    int32_t cur_sec = static_cast<int32_t>(std::max(0.0, state.current_seconds));
+    int32_t dur_sec = static_cast<int32_t>(std::max(0.0, state.duration_seconds));
 
     char time_str[64];
     std::snprintf(
@@ -289,7 +298,7 @@ void OsdRenderer::render(
         dur_sec / 60, dur_sec % 60
     );
 
-    int32_t text_y = static_cast<int32_t>(bar_y) + 7;
+    int32_t text_y = static_cast<int32_t>(bar_y) + 9;
     drawString(rgb_data, width, height, 12, text_y, time_str, 255, 255, 255);
 
     // Format volume & speed
@@ -311,7 +320,7 @@ void OsdRenderer::render(
     int32_t bar_end_x = vol_x - 16;
 
     if (bar_end_x > bar_start_x + 30) {
-        int32_t pbar_y = text_y + 4;
+        int32_t pbar_y = text_y + 5;
         int32_t pbar_w = bar_end_x - bar_start_x;
 
         double progress = (state.duration_seconds > 0.0) ? (state.current_seconds / state.duration_seconds) : 0.0;

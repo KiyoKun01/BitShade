@@ -18,11 +18,13 @@ struct OsdState {
 
 class OsdRenderer {
 public:
+    static constexpr uint32_t kBarHeight = 30; // Must be a multiple of 6 for Sixel alignment
+
     /**
-     * @brief Render the OSD overlay directly onto an RGB24 frame.
-     * @param rgb_data Pointer to contiguous RGB24 image pixels.
-     * @param width Image width.
-     * @param height Image height.
+     * @brief Render the OSD control bar into the bottom kBarHeight strip below the video.
+     * @param rgb_data Pointer to contiguous RGB24 frame + bottom bar canvas.
+     * @param width Total canvas width.
+     * @param height Total canvas height (video_height + kBarHeight).
      * @param state Current playback status.
      */
     static void render(

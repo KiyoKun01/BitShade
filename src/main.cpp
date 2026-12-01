@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 
 #ifdef _WIN32
 #include <conio.h>
@@ -138,9 +139,13 @@ int main(int argc, char* argv[]) {
     if (max_width == 0 || max_width > 1920) max_width = 1280;
     if (max_height == 0 || max_height > 1080) max_height = 720;
 
+    // Reserve dedicated strip below video for the control bar
+    constexpr uint32_t kBarHeight = ui::OsdRenderer::kBarHeight;
+    uint32_t max_video_height = (max_height > kBarHeight + 60) ? (max_height - kBarHeight) : max_height;
+
     // 1. Initialize decoder and probe metadata before modifying terminal state
     media::FFmpegPipeDecoder decoder;
-    if (!decoder.open(video_path, max_width, max_height, letterbox)) {
+    if (!decoder.open(video_path, max_width, max_video_height, letterbox)) {
         std::cerr << "\n[!] Error opening media: " << video_path << "\n";
         std::cerr << "    Reason: " << decoder.getLastError() << "\n\n";
         std::cerr << "Tip: Ensure FFmpeg is accessible. TAV automatically searches:\n";
@@ -151,7 +156,8 @@ int main(int argc, char* argv[]) {
 
     const auto& meta = decoder.getMetadata();
     uint32_t render_width = decoder.getScaledWidth();
-    uint32_t render_height = decoder.getScaledHeight();
+    uint32_t video_height = decoder.getScaledHeight();
+    uint32_t render_height = video_height + kBarHeight;
 
     // 2. Initialize Audio Engine & Hardware Soundcard Output
     audio::AudioEngine audio_engine;
@@ -184,7 +190,6 @@ int main(int argc, char* argv[]) {
     ui::OsdState osd_state;
     osd_state.visible = true;
     osd_state.duration_seconds = meta.duration_seconds;
-    auto last_key_time = std::chrono::steady_clock::now();
 
 #ifdef _WIN32
     HANDLE h_stdout = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -193,11 +198,8 @@ int main(int argc, char* argv[]) {
     while (g_running) {
         // Handle keyboard input
         char key = 0;
-        bool key_pressed = false;
 
         while (checkKeyPress(key)) {
-            key_pressed = true;
-            last_key_time = std::chrono::steady_clock::now();
 
             if (key == 'q' || key == 27) { // q or ESC
                 g_running = false;
@@ -284,8 +286,9 @@ int main(int argc, char* argv[]) {
             break;
         }
 
+        // Analyze adaptive palette using only video pixels (not the bottom control bar)
         if (!use_truecolor_sixel && use_adaptive_palette) {
-            auto metrics = sixel::Palette::analyzeFrame(frame.rgb_data.data(), render_width, render_height);
+            auto metrics = sixel::Palette::analyzeFrame(frame.rgb_data.data(), render_width, video_height);
 
             bool should_adapt = false;
             if (metrics.valid_range) {
@@ -316,7 +319,7 @@ int main(int argc, char* argv[]) {
             }
 
             if (should_adapt) {
-                if (palette.buildAdaptivePalette(frame.rgb_data.data(), render_width, render_height)) {
+                if (palette.buildAdaptivePalette(frame.rgb_data.data(), render_width, video_height)) {
                     palette_adapted = true;
                     frames_since_palette_update = 0;
                     last_palette_mean_r = metrics.mean_r;
@@ -351,15 +354,19 @@ int main(int argc, char* argv[]) {
             }
         }
 
-        // Update OSD properties
+        // Update OSD properties and draw control bar in dedicated area below video
         osd_state.current_seconds = current_position;
         osd_state.volume = audio_engine.getVolume();
         osd_state.muted = audio_engine.isMuted();
 
-        // Auto-hide OSD after 2.5s of inactivity unless paused
-        auto now = std::chrono::steady_clock::now();
-        bool show_osd = osd_state.visible && (is_paused || (std::chrono::duration_cast<std::chrono::milliseconds>(now - last_key_time).count() < 2500));
-        if (show_osd) {
+        const size_t video_bytes = static_cast<size_t>(render_width) * video_height * 3;
+        const size_t total_bytes = static_cast<size_t>(render_width) * render_height * 3;
+        if (frame.rgb_data.size() < total_bytes) {
+            frame.rgb_data.resize(total_bytes);
+        }
+        std::memset(frame.rgb_data.data() + video_bytes, 0, total_bytes - video_bytes);
+
+        if (osd_state.visible) {
             ui::OsdRenderer::render(frame.rgb_data.data(), render_width, render_height, osd_state);
         }
 
