@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tav"
+version = "2.0.0"
+description = "TAV - Terminal Audio Video player with 24-bit Sliced Sixel output"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.8"
+authors = [
+    { name = "KiyoKun01" }
+]
+keywords = ["terminal", "video-player", "sixel", "ffmpeg", "audio", "cli", "24bit"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Video :: Display",
+]
+
+[project.urls]
+Homepage = "https://github.com/KiyoKun01/Terminal-Player"
+Repository = "https://github.com/KiyoKun01/Terminal-Player"
+Releases = "https://github.com/KiyoKun01/Terminal-Player/releases"
+
+[project.scripts]
+tav = "tav:main"

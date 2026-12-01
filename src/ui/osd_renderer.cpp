@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <cmath>
 
-namespace sixelcinema::ui {
+namespace tav::ui {
 
 // Minimal embedded 8x12 font table for ASCII 32 (' ') through 126 ('~')
 // 12 bytes per character, each byte represents an 8-pixel horizontal row.
@@ -350,4 +350,4 @@ void OsdRenderer::render(
     }
 }
 
-} // namespace sixelcinema::ui
+} // namespace tav::ui

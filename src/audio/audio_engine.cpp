@@ -19,7 +19,7 @@
 #include <sys/wait.h>
 #endif
 
-namespace sixelcinema::audio {
+namespace tav::audio {
 
 // Lock-free single-producer single-consumer circular PCM ring buffer
 class PCMRingBuffer {
@@ -345,4 +345,4 @@ void AudioEngine::close() {
     m_has_audio = false;
 }
 
-} // namespace sixelcinema::audio
+} // namespace tav::audio

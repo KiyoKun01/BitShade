@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-using namespace sixelcinema;
+using namespace tav;
 
 static int runSyntheticFrameTest() {
     constexpr uint32_t w = 640;

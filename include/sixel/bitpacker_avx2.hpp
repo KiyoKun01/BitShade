@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace sixelcinema::sixel {
+namespace tav::sixel {
 
 class BitpackerAVX2 {
 public:
@@ -22,4 +22,4 @@ public:
     );
 };
 
-} // namespace sixelcinema::sixel
+} // namespace tav::sixel

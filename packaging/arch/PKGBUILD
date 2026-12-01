@@ -1,0 +1,32 @@
+# Maintainer: KiyoKun01 <https://github.com/KiyoKun01/Terminal-Player>
+pkgname=tav
+pkgver=2.0.0
+pkgrel=1
+pkgdesc='TAV - Terminal Audio Video player with 24-bit Sliced Sixel output'
+arch=('x86_64')
+url='https://github.com/KiyoKun01/Terminal-Player'
+license=('GPL-3.0-or-later')
+depends=('ffmpeg' 'gcc-libs')
+makedepends=('cmake' 'ninja' 'gcc')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/KiyoKun01/Terminal-Player/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+    cd "Terminal-Player-$pkgver"
+    cmake -B build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build build --parallel
+}
+
+check() {
+    cd "Terminal-Player-$pkgver"
+    ./build/test_render_frame
+    ./build/test_play_sequence
+}
+
+package() {
+    cd "Terminal-Player-$pkgver"
+    DESTDIR="$pkgdir" cmake --install build
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

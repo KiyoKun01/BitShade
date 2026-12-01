@@ -1,6 +1,6 @@
-# SixelCinema
+# TAV — Terminal Audio Video
 
-High-performance terminal video player in C++20 for Sixel-capable terminals (Windows Terminal 1.22+, Foot, WezTerm, Mintty, iTerm2, XTerm), powered by FFmpeg, `miniaudio`, AVX2 SIMD acceleration, and **24-bit Sliced Sixel** output.
+High-performance terminal audio/video player in C++20 for Sixel-capable terminals (Windows Terminal 1.22+, Foot, WezTerm, Mintty, iTerm2, XTerm), powered by FFmpeg, `miniaudio`, AVX2 SIMD acceleration, and **24-bit Sliced Sixel** output.
 
 ---
 
@@ -23,19 +23,56 @@ High-performance terminal video player in C++20 for Sixel-capable terminals (Win
 
 ---
 
-## Requirements
+## Installation
 
-- **C++20 compiler** with **AVX2** support (MSVC 2022+, GCC, or Clang)
+> **Runtime requirement**: `ffmpeg` (and `ffprobe`) must be installed on `PATH` (or set via `FFMPEG_PATH` / `FFPROBE_PATH`).
+
+### `pip` (Windows / Linux)
+
+Install directly from GitHub or a downloaded `.whl` from [Releases](https://github.com/KiyoKun01/Terminal-Player/releases):
+
+```bash
+# Install directly from source (requires CMake >= 3.20 + C++20 compiler)
+pip install git+https://github.com/KiyoKun01/Terminal-Player.git
+
+# Or install a prebuilt wheel from GitHub Releases (no compiler required)
+pip install tav-2.0.0-py3-none-win_amd64.whl       # Windows x64
+pip install tav-2.0.0-py3-none-linux_x86_64.whl    # Linux x86_64
+```
+
+### `apt` (Debian / Ubuntu)
+
+Download the `.deb` package from [Releases](https://github.com/KiyoKun01/Terminal-Player/releases) (or build it via `./packaging/build-deb.sh`):
+
+```bash
+sudo apt install ./tav_2.0.0_amd64.deb
+```
+
+### `pacman` (Arch Linux)
+
+Install a release package with `pacman -U` or build from [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD):
+
+```bash
+# Install prebuilt package from GitHub Releases
+sudo pacman -U tav-2.0.0-1-x86_64.pkg.tar.zst
+
+# Or build & install from PKGBUILD
+cd packaging/arch && makepkg -si
+```
+
+---
+
+## Building from Source
+
+### Requirements
+
+- **C++20 compiler** with **AVX2** support (MSVC 2022+, GCC 10+, or Clang)
 - **CMake 3.20+** (and Ninja or your preferred generator)
 - **FFmpeg & FFprobe** installed and reachable via:
   - `FFMPEG_PATH` / `FFPROBE_PATH` environment variables, or
   - System `PATH`, or
   - On Windows: Scoop (`%USERPROFILE%\scoop\apps\ffmpeg\current\bin\`), Chocolatey, or `C:\ffmpeg\bin\`
 - **Sixel-capable terminal emulator** (e.g., Windows Terminal 1.22+, Foot, WezTerm, Mintty, iTerm2, XTerm)
-
----
-
-## Building
 
 ### Windows (MSVC + Ninja)
 
@@ -46,15 +83,16 @@ cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 ninja -C build
 ```
 
-### Linux / macOS
+### Linux
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
+sudo cmake --install build
 ```
 
 Build outputs in `build/`:
-- `sixelcinema` — main video player
+- `tav` (`tav.exe` on Windows) — main audio/video player
 - `benchmark_sixel` — SIMD & Sixel pipeline benchmark
 - `test_render_frame` — single-frame / synthetic Sixel render test
 - `test_play_sequence` — multi-frame sequence test
@@ -64,7 +102,7 @@ Build outputs in `build/`:
 ## Usage
 
 ```bash
-sixelcinema <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <none|blue_noise|bayer>] [--palette <24bit|adaptive8|xterm256>]
+tav <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <none|blue_noise|bayer>] [--palette <24bit|adaptive8|xterm256>]
 ```
 
 ### CLI Options
@@ -75,6 +113,8 @@ sixelcinema <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dit
 | `--no-letterbox` | Disable black letterbox/pillarbox padding |
 | `--dither <mode>` | `none` (default, zero noise), `blue_noise`, or `bayer` |
 | `--palette <mode>` | `24bit` (default, 24-bit Sliced Sixel), `adaptive8` (single-frame Oklab palette), or `xterm256` (fixed XTerm-256) |
+| `-v` / `--version` | Print `TAV` version and exit |
+| `-h` / `--help` | Print usage and keyboard controls |
 
 ### Keyboard Controls (MPV-Style)
 
@@ -117,14 +157,20 @@ python tests/decode_sixel.py test_24bit_sixel.sixel preview.png
 
 ```text
 ├── CMakeLists.txt
+├── pyproject.toml / setup.py
+├── packaging/
+│   ├── build-deb.sh
+│   ├── debian/           # Debian/Ubuntu apt metadata (control, rules, changelog)
+│   └── arch/             # Arch Linux PKGBUILD + .SRCINFO
+├── tav/                  # Python pip CLI wrapper package
 ├── include/
-│   ├── audio/        # AudioEngine + miniaudio.h
-│   ├── media/        # FFmpegPipeDecoder + VideoFrame
-│   ├── sixel/        # Palette, SixelEncoder, BayerDither, BlueNoise, AVX2/Scalar bitpackers
-│   ├── terminal/     # TerminalInfo + RAII TerminalScope
-│   └── ui/           # OsdRenderer
-├── src/              # C++20 implementations + main.cpp
-└── tests/            # benchmark_sixel, test_render_frame, test_play_sequence, decode_sixel.py
+│   ├── audio/            # AudioEngine + miniaudio.h
+│   ├── media/            # FFmpegPipeDecoder + VideoFrame
+│   ├── sixel/            # Palette, SixelEncoder, BayerDither, BlueNoise, AVX2/Scalar bitpackers
+│   ├── terminal/         # TerminalInfo + RAII TerminalScope
+│   └── ui/               # OsdRenderer
+├── src/                  # C++20 implementations + main.cpp
+└── tests/                # benchmark_sixel, test_render_frame, test_play_sequence, decode_sixel.py
 ```
 
 ## License

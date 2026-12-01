@@ -11,7 +11,7 @@
 #include <cmath>
 #include <iomanip>
 
-using namespace sixelcinema::sixel;
+using namespace tav::sixel;
 
 // Generate synthetic smooth gradients and shapes (mimicking real video content)
 std::vector<uint8_t> generateTestFrame(uint32_t width, uint32_t height, uint32_t frame_num) {
@@ -37,7 +37,7 @@ std::vector<uint8_t> generateTestFrame(uint32_t width, uint32_t height, uint32_t
 
 int main() {
     std::cout << "=========================================================\n";
-    std::cout << "   SixelCinema: Core SIMD & Sixel Performance Benchmark   \n";
+    std::cout << "     TAV: Core SIMD & Sixel Performance Benchmark        \n";
     std::cout << "=========================================================\n\n";
 
     // 1. Palette & LUT Generation

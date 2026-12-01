@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-namespace sixelcinema::ui {
+namespace tav::ui {
 
 struct OsdState {
     bool visible{true};
@@ -33,4 +33,4 @@ public:
     );
 };
 
-} // namespace sixelcinema::ui
+} // namespace tav::ui

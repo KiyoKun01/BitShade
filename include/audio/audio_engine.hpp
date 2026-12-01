@@ -6,7 +6,7 @@
 #include <atomic>
 #include <memory>
 
-namespace sixelcinema::audio {
+namespace tav::audio {
 
 class AudioEngine {
 public:
@@ -74,4 +74,4 @@ private:
     std::unique_ptr<Impl> m_impl;
 };
 
-} // namespace sixelcinema::audio
+} // namespace tav::audio

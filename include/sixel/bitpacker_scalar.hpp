@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace sixelcinema::sixel {
+namespace tav::sixel {
 
 class BitpackerScalar {
 public:
@@ -17,4 +17,4 @@ public:
     );
 };
 
-} // namespace sixelcinema::sixel
+} // namespace tav::sixel

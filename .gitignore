@@ -1,7 +1,9 @@
 # Build Directories & CMake Cache
 build/
+build-deb/
 bin/
 out/
+dist/
 cmake-build-*/
 CMakeCache.txt
 CMakeFiles/
@@ -9,6 +11,13 @@ cmake_install.cmake
 *.ninja
 .ninja_*
 compile_commands.json
+
+# Packaging Artifacts & Python Metadata
+*.deb
+*.pkg.tar.zst
+*.whl
+*.egg-info/
+tav/_bin/
 
 # Compiler & Linker Artifacts
 *.obj

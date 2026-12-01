@@ -5,7 +5,7 @@
 #include <memory>
 #include <atomic>
 
-namespace sixelcinema::media {
+namespace tav::media {
 
 class FFmpegPipeDecoder {
 public:
@@ -91,4 +91,4 @@ private:
     void stopProcess();
 };
 
-} // namespace sixelcinema::media
+} // namespace tav::media

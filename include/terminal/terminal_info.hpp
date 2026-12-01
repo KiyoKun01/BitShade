@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace sixelcinema::terminal {
+namespace tav::terminal {
 
 struct TerminalDimensions {
     uint32_t cols{80};
@@ -22,4 +22,4 @@ public:
     static TerminalDimensions getDimensions();
 };
 
-} // namespace sixelcinema::terminal
+} // namespace tav::terminal

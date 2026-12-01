@@ -1,0 +1,16 @@
+Source: tav
+Section: video
+Priority: optional
+Maintainer: KiyoKun01 <https://github.com/KiyoKun01/Terminal-Player>
+Build-Depends: debhelper-compat (= 13), cmake (>= 3.20), ninja-build, g++ (>= 10)
+Standards-Version: 4.6.2
+Homepage: https://github.com/KiyoKun01/Terminal-Player
+Rules-Requires-Root: no
+
+Package: tav
+Architecture: amd64
+Depends: ${shlibs:Depends}, ${misc:Depends}, ffmpeg
+Description: TAV - Terminal Audio Video player
+ High-performance terminal audio/video player written in C++20 for
+ Sixel-capable terminals, featuring 24-bit Sliced Sixel output,
+ AVX2 SIMD acceleration, FFmpeg decoding, and miniaudio playback.

@@ -13,7 +13,7 @@
 #include <sys/ioctl.h>
 #endif
 
-namespace sixelcinema::terminal {
+namespace tav::terminal {
 
 static std::function<void()> g_interrupt_callback;
 static std::atomic<bool> g_is_restored{false};
@@ -136,4 +136,4 @@ void TerminalScope::restore() {
     m_active = false;
 }
 
-} // namespace sixelcinema::terminal
+} // namespace tav::terminal

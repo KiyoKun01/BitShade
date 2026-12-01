@@ -1,0 +1,16 @@
+pkgbase = tav
+	pkgdesc = TAV - Terminal Audio Video player with 24-bit Sliced Sixel output
+	pkgver = 2.0.0
+	pkgrel = 1
+	url = https://github.com/KiyoKun01/Terminal-Player
+	arch = x86_64
+	license = GPL-3.0-or-later
+	makedepends = cmake
+	makedepends = ninja
+	makedepends = gcc
+	depends = ffmpeg
+	depends = gcc-libs
+	source = tav-2.0.0.tar.gz::https://github.com/KiyoKun01/Terminal-Player/archive/refs/tags/v2.0.0.tar.gz
+	sha256sums = SKIP
+
+pkgname = tav

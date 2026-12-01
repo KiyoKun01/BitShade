@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace sixelcinema::sixel {
+namespace tav::sixel {
 
 class SixelEncoder {
 public:
@@ -86,4 +86,4 @@ private:
     );
 };
 
-} // namespace sixelcinema::sixel
+} // namespace tav::sixel

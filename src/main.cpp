@@ -21,7 +21,7 @@
 #include <unistd.h>
 #endif
 
-using namespace sixelcinema;
+using namespace tav;
 
 static std::atomic<bool> g_running{true};
 
@@ -58,11 +58,20 @@ static bool checkKeyPress(char& out_char) {
 }
 
 int main(int argc, char* argv[]) {
-    if (argc < 2) {
+    if (argc >= 2 && (std::string(argv[1]) == "--version" || std::string(argv[1]) == "-v")) {
+#ifndef TAV_VERSION
+#define TAV_VERSION "2.0.0"
+#endif
+        std::cout << "TAV " << TAV_VERSION << " (Terminal Audio Video)\n";
+        return 0;
+    }
+
+    if (argc < 2 || std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h") {
         std::cout << "=========================================================\n";
-        std::cout << " SixelCinema - High-Performance Terminal Video Player\n";
+        std::cout << " TAV - Terminal Audio Video Player\n";
         std::cout << "=========================================================\n";
-        std::cout << "Usage: sixelcinema <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <none|blue_noise|bayer>] [--palette <24bit|adaptive8|xterm256>]\n\n";
+        std::cout << "Usage: tav <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <none|blue_noise|bayer>] [--palette <24bit|adaptive8|xterm256>]\n";
+        std::cout << "       tav --version | --help\n\n";
         std::cout << "Controls (MPV Keybindings):\n";
         std::cout << "  [q / ESC]       Quit\n";
         std::cout << "  [Space / p]     Pause / Resume\n";
@@ -132,7 +141,7 @@ int main(int argc, char* argv[]) {
     if (!decoder.open(video_path, max_width, max_height, letterbox)) {
         std::cerr << "\n[!] Error opening media: " << video_path << "\n";
         std::cerr << "    Reason: " << decoder.getLastError() << "\n\n";
-        std::cerr << "Tip: Ensure FFmpeg is accessible. SixelCinema automatically searches:\n";
+        std::cerr << "Tip: Ensure FFmpeg is accessible. TAV automatically searches:\n";
         std::cerr << "  - Scoop: %USERPROFILE%\\scoop\\apps\\ffmpeg\\current\\bin\\ffmpeg.exe\n";
         std::cerr << "  - System PATH or FFMPEG_PATH environment variable\n";
         return 1;

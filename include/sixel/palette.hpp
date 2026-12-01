@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-namespace sixelcinema::sixel {
+namespace tav::sixel {
 
 enum class DitherMode {
     BlueNoise,   // Christoph Peters 64x64x3 RGB Void-and-Cluster (Chafa default, filmic & smooth)
@@ -143,4 +143,4 @@ private:
     void generateSixelHeader();
 };
 
-} // namespace sixelcinema::sixel
+} // namespace tav::sixel

@@ -13,7 +13,7 @@
 #include <sys/wait.h>
 #endif
 
-namespace sixelcinema::media {
+namespace tav::media {
 
 std::string FFmpegPipeDecoder::findFFmpegBinary() {
     const char* env_path = std::getenv("FFMPEG_PATH");
@@ -417,4 +417,4 @@ void FFmpegPipeDecoder::close() {
     stopProcess();
 }
 
-} // namespace sixelcinema::media
+} // namespace tav::media

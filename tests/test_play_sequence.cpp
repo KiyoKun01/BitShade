@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-using namespace sixelcinema;
+using namespace tav;
 
 static int runSyntheticSequenceTest() {
     constexpr uint32_t kWidth = 640;

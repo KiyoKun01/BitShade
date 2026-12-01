@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(SixelCinema LANGUAGES CXX)
+project(TAV VERSION 2.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,10 +26,12 @@ else()
     )
 endif()
 
+add_compile_definitions(TAV_VERSION="${PROJECT_VERSION}")
+
 include_directories(include)
 
 # Core library
-add_library(sixelcinema_core
+add_library(tav_core
     src/terminal/terminal_scope.cpp
     src/terminal/terminal_info.cpp
     src/sixel/palette.cpp
@@ -42,28 +44,60 @@ add_library(sixelcinema_core
     src/ui/osd_renderer.cpp
 )
 
+if (UNIX)
+    find_package(Threads REQUIRED)
+    target_link_libraries(tav_core PUBLIC Threads::Threads ${CMAKE_DL_LIBS} m)
+endif()
+
 # Benchmark executable
 add_executable(benchmark_sixel
     tests/benchmark_sixel.cpp
 )
-target_link_libraries(benchmark_sixel PRIVATE sixelcinema_core)
+target_link_libraries(benchmark_sixel PRIVATE tav_core)
 
 # Main player executable
-add_executable(sixelcinema
+add_executable(tav
     src/main.cpp
 )
-target_link_libraries(sixelcinema PRIVATE sixelcinema_core)
+target_link_libraries(tav PRIVATE tav_core)
 
 # Frame render test executable
 add_executable(test_render_frame
     tests/test_render_frame.cpp
 )
-target_link_libraries(test_render_frame PRIVATE sixelcinema_core)
+target_link_libraries(test_render_frame PRIVATE tav_core)
 
 # Play sequence test executable
 add_executable(test_play_sequence
     tests/test_play_sequence.cpp
 )
-target_link_libraries(test_play_sequence PRIVATE sixelcinema_core)
+target_link_libraries(test_play_sequence PRIVATE tav_core)
+
+# Install rules (used by CMake install, DEB/CPack, Arch PKGBUILD, and pip)
+include(GNUInstallDirs)
+install(TARGETS tav
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+install(FILES LICENSE README.md
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/doc/tav
+)
+
+# CPack configuration for Debian/Ubuntu .deb packages
+set(CPACK_PACKAGE_NAME "tav")
+set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "TAV - Terminal Audio Video player with 24-bit Sliced Sixel output")
+set(CPACK_PACKAGE_DESCRIPTION "High-performance terminal audio/video player in C++20 for Sixel-capable terminals, featuring 24-bit Sliced Sixel output, AVX2 SIMD acceleration, FFmpeg decoding, and miniaudio playback.")
+set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/KiyoKun01/Terminal-Player")
+set(CPACK_PACKAGE_CONTACT "KiyoKun01 <https://github.com/KiyoKun01/Terminal-Player>")
+set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")
+set(CPACK_RESOURCE_FILE_README "${CMAKE_CURRENT_SOURCE_DIR}/README.md")
+set(CPACK_GENERATOR "DEB")
+set(CPACK_DEBIAN_PACKAGE_NAME "tav")
+set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+set(CPACK_DEBIAN_PACKAGE_SECTION "video")
+set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "ffmpeg")
+include(CPack)
 
 

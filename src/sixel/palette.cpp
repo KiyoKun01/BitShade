@@ -10,7 +10,7 @@
 #include <array>
 #include <immintrin.h>
 
-namespace sixelcinema::sixel {
+namespace tav::sixel {
 
 // =========================================================================
 // Oklab Perceptual Color Space (Björn Ottosson, 2020)
@@ -763,4 +763,4 @@ uint32_t Palette::quantizeStrip24Bit(
     return num_colors;
 }
 
-} // namespace sixelcinema::sixel
+} // namespace tav::sixel

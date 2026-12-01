@@ -5,7 +5,7 @@
 #include <cstring>
 #include <algorithm>
 
-namespace sixelcinema::sixel {
+namespace tav::sixel {
 
 static inline char* fast_utoa(uint32_t val, char* buf) {
     if (val < 10) {
@@ -330,4 +330,4 @@ void SixelEncoder::encodeRGB(
     );
 }
 
-} // namespace sixelcinema::sixel
+} // namespace tav::sixel

@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace sixelcinema::media {
+namespace tav::media {
 
 struct VideoFrame {
     uint32_t width{0};
@@ -20,4 +20,4 @@ struct MediaMetadata {
     bool has_audio{false};
 };
 
-} // namespace sixelcinema::media
+} // namespace tav::media

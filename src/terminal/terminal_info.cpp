@@ -9,7 +9,7 @@
 
 #include <algorithm>
 
-namespace sixelcinema::terminal {
+namespace tav::terminal {
 
 TerminalDimensions TerminalInfo::getDimensions() {
     TerminalDimensions dims;
@@ -54,4 +54,4 @@ TerminalDimensions TerminalInfo::getDimensions() {
     return dims;
 }
 
-} // namespace sixelcinema::terminal
+} // namespace tav::terminal

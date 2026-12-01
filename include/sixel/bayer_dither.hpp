@@ -3,7 +3,7 @@
 #include "sixel/palette.hpp"
 #include <cstdint>
 
-namespace sixelcinema::sixel {
+namespace tav::sixel {
 
 class BayerDither {
 public:
@@ -36,4 +36,4 @@ public:
     static const int8_t* getBayerMatrix8x8();
 };
 
-} // namespace sixelcinema::sixel
+} // namespace tav::sixel
