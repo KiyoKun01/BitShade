@@ -136,8 +136,8 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    max_width = (max_width == 0) ? 1280u : std::min(max_width, 1920u);
-    max_height = (max_height == 0) ? 720u : std::min(max_height, 1080u);
+    max_width = (max_width == 0) ? 1280u : std::min(max_width, 3840u);
+    max_height = (max_height == 0) ? 720u : std::min(max_height, 2160u);
 
     // Reserve dedicated strip below video for the control bar
     constexpr uint32_t kBarHeight = ui::OsdRenderer::kBarHeight;

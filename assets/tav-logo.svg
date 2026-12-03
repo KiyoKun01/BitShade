@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64" fill="none">
+
+  <!-- Upper triangle / chevron wing (#446d92) -->
+  <path d="M 10 10.5 C 10 8.0 12.7 6.5 14.9 7.8 L 54.6 30.2 C 56.5 31.3 56.3 33.4 54.0 33.4 L 31.8 33.4 L 10 20.6 Z" fill="#446d92"/>
+  <!-- Lower triangle facet (#446d92, 60% opacity) -->
+  <path d="M 10 24.4 L 29.8 35.8 L 51.2 35.8 L 14.9 51.6 C 12.7 52.6 10 51.0 10 48.6 Z" fill="#446d92" fill-opacity="0.60"/>
+  <!-- Lower line / cursor underscore (#24496b) -->
+  <rect x="10" y="55" width="23" height="4.8" rx="2.4" fill="#24496b"/>
+
+</svg>

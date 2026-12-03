@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="376" height="128" viewBox="0 0 188 64" fill="none">
+
+  <!-- Upper triangle / chevron wing (#446d92) -->
+  <path d="M 10 10.5 C 10 8.0 12.7 6.5 14.9 7.8 L 54.6 30.2 C 56.5 31.3 56.3 33.4 54.0 33.4 L 31.8 33.4 L 10 20.6 Z" fill="#446d92"/>
+  <!-- Lower triangle facet (#446d92, 60% opacity) -->
+  <path d="M 10 24.4 L 29.8 35.8 L 51.2 35.8 L 14.9 51.6 C 12.7 52.6 10 51.0 10 48.6 Z" fill="#446d92" fill-opacity="0.60"/>
+  <!-- Lower line / cursor underscore (#24496b) -->
+  <rect x="10" y="55" width="23" height="4.8" rx="2.4" fill="#24496b"/>
+
+
+  <!-- TAV text (#24496b) -->
+  <path d="M 74 13 H 105 V 19.2 H 92.8 V 50 H 86.2 V 19.2 H 74 Z" fill="#24496b"/>
+  <path d="M 109 50 L 121.2 13 H 129.0 L 141.2 50 H 134.1 L 131.5 41.3 H 118.7 L 116.1 50 Z M 120.5 35.2 H 129.7 L 125.1 20.6 Z" fill="#24496b" fill-rule="evenodd"/>
+  <path d="M 144.5 13 H 151.7 L 160.5 41.6 L 169.3 13 H 176.5 L 164.0 50 H 157.0 Z" fill="#24496b"/>
+
+</svg>

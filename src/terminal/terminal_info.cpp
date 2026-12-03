@@ -57,7 +57,7 @@ bool queryVTWindowMetrics(
     out_cell_h = 0;
 
     std::string resp;
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(50);
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(100);
 
 #ifdef _WIN32
     HANDLE h_in = GetStdHandle(STD_INPUT_HANDLE);
@@ -177,9 +177,10 @@ TerminalDimensions TerminalInfo::getDimensions() {
         if (!in_wt) {
             CONSOLE_FONT_INFOEX cfi;
             cfi.cbSize = sizeof(CONSOLE_FONT_INFOEX);
-            if (GetCurrentConsoleFontEx(h_out, FALSE, &cfi)) {
-                if (cfi.dwFontSize.X > 0) dims.cell_width = cfi.dwFontSize.X;
-                if (cfi.dwFontSize.Y > 0) dims.cell_height = cfi.dwFontSize.Y;
+            if (GetCurrentConsoleFontEx(h_out, FALSE, &cfi) &&
+                cfi.dwFontSize.X > 0 && cfi.dwFontSize.Y > 0) {
+                dims.cell_width = cfi.dwFontSize.X;
+                dims.cell_height = cfi.dwFontSize.Y;
             }
         }
     }

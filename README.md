@@ -1,6 +1,22 @@
-# TAV — Terminal Audio Video
+<p align="center">
+  <img src="assets/tav-wordmark.svg" alt="TAV — Terminal Audio Video" width="235" />
+</p>
 
-High-performance terminal audio/video player in C++20 for Sixel-capable terminals (Windows Terminal 1.22+, Foot, WezTerm, Mintty, iTerm2, XTerm), powered by FFmpeg, `miniaudio`, AVX2 SIMD acceleration, and **24-bit Sliced Sixel** output.
+<p align="center">
+  High-performance C++20 terminal audio/video player with <strong>24-bit Sliced Sixel</strong> output, FFmpeg decoding, <code>miniaudio</code> sync, and AVX2 SIMD acceleration.
+</p>
+
+<p align="center">
+  <a href="#installation">Installation</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="#keyboard-controls-mpv-style">Controls</a> ·
+  <a href="#building-from-source">Building</a> ·
+  <a href="#testing--diagnostics">Testing</a>
+</p>
+
+<p align="center">
+  <img src="assets/tav-banner.png" alt="TAV Terminal Audio Video Showcase" />
+</p>
 
 ---
 
@@ -109,7 +125,7 @@ tav <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <non
 
 | Flag | Description |
 | :--- | :--- |
-| `[max_width] [max_height]` | Optional maximum render resolution (clamped up to `1920x1080`; defaults to detected terminal pixel size) |
+| `[max_width] [max_height]` | Optional maximum render resolution (defaults to detected terminal pixel size, up to `3840x2160`) |
 | `--no-letterbox` | Disable black letterbox/pillarbox padding |
 | `--dither <mode>` | `none` (default, zero noise), `blue_noise`, or `bayer` |
 | `--palette <mode>` | `24bit` (default, 24-bit Sliced Sixel), `adaptive8` (single-frame Oklab palette), or `xterm256` (fixed XTerm-256) |
@@ -158,6 +174,7 @@ python tests/decode_sixel.py test_24bit_sixel.sixel preview.png
 ```text
 ├── CMakeLists.txt
 ├── pyproject.toml / setup.py
+├── assets/               # Monochrome vector logo, wordmark SVGs/PNGs & showcase banner
 ├── packaging/
 │   ├── build-deb.sh
 │   ├── debian/           # Debian/Ubuntu apt metadata (control, rules, changelog)
