@@ -36,6 +36,7 @@ bitshade/_bin/
 *.idb
 
 # Test Artifacts & Dumped Media Files
+/demo.mp4
 Test/
 *.sixel
 *.raw

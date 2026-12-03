@@ -8,6 +8,7 @@
 </p>
 
 <p align="center">
+  <a href="#demo">Demo</a> ·
   <a href="#installation">Installation</a> ·
   <a href="#usage">Usage</a> ·
   <a href="#keyboard-controls">Controls</a> ·
@@ -17,6 +18,20 @@
 
 <p align="center">
   <img src="assets/bitshade-banner.png" alt="BITSHADE Terminal Video Player Showcase" />
+</p>
+
+---
+
+## Demo
+
+<p align="center">
+  <a href="assets/demo.mp4" title="Watch full 720p60 demo video with audio">
+    <img src="assets/demo.webp" alt="BITSHADE 24-bit Sliced Sixel Terminal Video Player Demo" width="800" />
+  </a>
+</p>
+
+<p align="center">
+  <em>Live Windows Terminal playback using 24-bit Sliced Sixel and the bottom OSD dock — click the preview or open <a href="assets/demo.mp4"><code>assets/demo.mp4</code></a> to watch the full 2m26s 60fps demo with audio.</em>
 </p>
 
 ---
@@ -48,11 +63,11 @@
 
 ### `pip` (Windows / Linux)
 
-Install directly from GitHub or a downloaded `.whl` from [Releases](https://github.com/KiyoKun01/Terminal-Player/releases):
+Install directly from GitHub or a downloaded `.whl` from [Releases](https://github.com/KiyoKun01/BitShade/releases):
 
 ```bash
 # Install directly from source (requires CMake >= 3.20 + C++20 compiler)
-pip install git+https://github.com/KiyoKun01/Terminal-Player.git
+pip install git+https://github.com/KiyoKun01/BitShade.git
 
 # Or install a prebuilt wheel from GitHub Releases (no compiler required)
 pip install bitshade-2.1.0-py3-none-win_amd64.whl       # Windows x64
@@ -61,7 +76,7 @@ pip install bitshade-2.1.0-py3-none-linux_x86_64.whl    # Linux x86_64
 
 ### `apt` (Debian / Ubuntu)
 
-Download the `.deb` package from [Releases](https://github.com/KiyoKun01/Terminal-Player/releases) (or build it via `./packaging/build-deb.sh`):
+Download the `.deb` package from [Releases](https://github.com/KiyoKun01/BitShade/releases) (or build it via `./packaging/build-deb.sh`):
 
 ```bash
 sudo apt install ./bitshade_2.1.0_amd64.deb
@@ -206,7 +221,7 @@ python tests/decode_sixel.py test_24bit_sixel.sixel preview.png
 ```text
 ├── CMakeLists.txt
 ├── pyproject.toml / setup.py
-├── assets/               # Monochrome vector logo, wordmark SVGs/PNGs & showcase banner
+├── assets/               # Monochrome vector logo, wordmark, banner & playback demo
 ├── packaging/
 │   ├── build-deb.sh
 │   ├── debian/           # Debian/Ubuntu apt metadata (control, rules, changelog)

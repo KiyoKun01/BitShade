@@ -29,4 +29,4 @@
   - **Arch Linux**: `bitshade-2.1.0-1-x86_64.pkg.tar.zst`
   - **Source**: `bitshade-2.1.0.tar.gz`
 
-**Full Changelog**: https://github.com/KiyoKun01/Terminal-Player/compare/v2.0.0...v2.1.0
+**Full Changelog**: https://github.com/KiyoKun01/BitShade/compare/v2.0.0...v2.1.0

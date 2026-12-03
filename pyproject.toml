@@ -25,9 +25,9 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/KiyoKun01/Terminal-Player"
-Repository = "https://github.com/KiyoKun01/Terminal-Player"
-Releases = "https://github.com/KiyoKun01/Terminal-Player/releases"
+Homepage = "https://github.com/KiyoKun01/BitShade"
+Repository = "https://github.com/KiyoKun01/BitShade"
+Releases = "https://github.com/KiyoKun01/BitShade/releases"
 
 [project.scripts]
 bitshade = "bitshade:main"

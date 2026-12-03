@@ -80,7 +80,7 @@ jobs:
           VER=$(grep -E '^pkgver=' packaging/arch/PKGBUILD | cut -d= -f2)
           mkdir -p /tmp/archbuild artifacts
           cp packaging/arch/PKGBUILD /tmp/archbuild/
-          git archive --format=tar.gz --prefix="Terminal-Player-${VER}/" HEAD > "/tmp/archbuild/bitshade-${VER}.tar.gz"
+          git archive --format=tar.gz --prefix="BitShade-${VER}/" HEAD > "/tmp/archbuild/bitshade-${VER}.tar.gz"
           chown -R builder:builder /tmp/archbuild
           su - builder -c "cd /tmp/archbuild && PKGEXT='.pkg.tar.zst' makepkg -f -d --noconfirm"
           cp -v /tmp/archbuild/*.pkg.tar.zst artifacts/

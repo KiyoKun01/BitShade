@@ -1,18 +1,18 @@
-# Maintainer: KiyoKun01 <https://github.com/KiyoKun01/Terminal-Player>
+# Maintainer: KiyoKun01 <https://github.com/KiyoKun01/BitShade>
 pkgname=bitshade
 pkgver=2.1.0
 pkgrel=1
 pkgdesc='BITSHADE - Terminal Video Player. Every frame. Every shade. In your terminal.'
 arch=('x86_64')
-url='https://github.com/KiyoKun01/Terminal-Player'
+url='https://github.com/KiyoKun01/BitShade'
 license=('GPL-3.0-or-later')
 depends=('ffmpeg' 'gcc-libs')
 makedepends=('cmake' 'ninja' 'gcc')
-source=("$pkgname-$pkgver.tar.gz::https://github.com/KiyoKun01/Terminal-Player/archive/refs/tags/v$pkgver.tar.gz")
+source=("$pkgname-$pkgver.tar.gz::https://github.com/KiyoKun01/BitShade/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
 
 build() {
-    cd "Terminal-Player-$pkgver"
+    cd "BitShade-$pkgver"
     cmake -B build -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr
@@ -20,14 +20,14 @@ build() {
 }
 
 check() {
-    cd "Terminal-Player-$pkgver"
+    cd "BitShade-$pkgver"
     ./build/test_render_frame
     ./build/test_play_sequence
     ./build/test_ipc
 }
 
 package() {
-    cd "Terminal-Player-$pkgver"
+    cd "BitShade-$pkgver"
     DESTDIR="$pkgdir" cmake --install build
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }
