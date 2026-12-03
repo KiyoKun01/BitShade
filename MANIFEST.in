@@ -6,4 +6,4 @@ include setup.py
 recursive-include include *
 recursive-include src *
 recursive-include tests *.cpp *.py
-recursive-include tav *.py
+recursive-include bitshade *.py

@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace tav::sixel {
+namespace bitshade::sixel {
 
 class SixelEncoder {
 public:
@@ -87,4 +87,4 @@ private:
     );
 };
 
-} // namespace tav::sixel
+} // namespace bitshade::sixel

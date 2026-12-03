@@ -1,21 +1,22 @@
 <p align="center">
-  <img src="assets/tav-wordmark.svg" alt="TAV — Terminal Audio Video" width="235" />
+  <img src="assets/bitshade-wordmark.svg" alt="BITSHADE — Terminal Video Player" width="320" />
 </p>
 
 <p align="center">
+  <strong>TERMINAL VIDEO PLAYER</strong> — <em>Every frame. Every shade. In your terminal.</em><br/>
   High-performance C++20 terminal audio/video player with <strong>24-bit Sliced Sixel</strong> output, FFmpeg decoding, <code>miniaudio</code> sync, and AVX2 SIMD acceleration.
 </p>
 
 <p align="center">
   <a href="#installation">Installation</a> ·
   <a href="#usage">Usage</a> ·
-  <a href="#keyboard-controls-mpv-style">Controls</a> ·
+  <a href="#keyboard-controls">Controls</a> ·
   <a href="#building-from-source">Building</a> ·
   <a href="#testing--diagnostics">Testing</a>
 </p>
 
 <p align="center">
-  <img src="assets/tav-banner.png" alt="TAV Terminal Audio Video Showcase" />
+  <img src="assets/bitshade-banner.png" alt="BITSHADE Terminal Video Player Showcase" />
 </p>
 
 ---
@@ -35,7 +36,9 @@
   - Plays PCM audio (`s16le`, stereo, 48 kHz) via embedded [`miniaudio.h`](include/audio/miniaudio.h) with a lock-free ring buffer and audio-clock-driven frame pacing / frame dropping.
 - **Synchronized Terminal Rendering & OSD**
   - Wraps frames in DEC Synchronized Update (`\033[?2026h ... \033[?2026l`) for tear-free playback.
-  - Built-in RGB24 On-Screen Display (timeline, timestamps, pause state, volume/mute, status messages) and RAII alternate-screen / raw-input cleanup.
+  - Dedicated RGB24 On-Screen Display dock below the video and RAII alternate-screen / raw-input cleanup.
+- **Backend JSON IPC Control**
+  - Expose `--input-ipc-server` over Windows Named Pipes or Linux UNIX domain sockets for remote control, `get_property` / `set_property`, `observe_property` events, and custom frontends.
 
 ---
 
@@ -52,8 +55,8 @@ Install directly from GitHub or a downloaded `.whl` from [Releases](https://gith
 pip install git+https://github.com/KiyoKun01/Terminal-Player.git
 
 # Or install a prebuilt wheel from GitHub Releases (no compiler required)
-pip install tav-2.0.0-py3-none-win_amd64.whl       # Windows x64
-pip install tav-2.0.0-py3-none-linux_x86_64.whl    # Linux x86_64
+pip install bitshade-2.1.0-py3-none-win_amd64.whl       # Windows x64
+pip install bitshade-2.1.0-py3-none-linux_x86_64.whl    # Linux x86_64
 ```
 
 ### `apt` (Debian / Ubuntu)
@@ -61,7 +64,7 @@ pip install tav-2.0.0-py3-none-linux_x86_64.whl    # Linux x86_64
 Download the `.deb` package from [Releases](https://github.com/KiyoKun01/Terminal-Player/releases) (or build it via `./packaging/build-deb.sh`):
 
 ```bash
-sudo apt install ./tav_2.0.0_amd64.deb
+sudo apt install ./bitshade_2.1.0_amd64.deb
 ```
 
 ### `pacman` (Arch Linux)
@@ -70,7 +73,7 @@ Install a release package with `pacman -U` or build from [`packaging/arch/PKGBUI
 
 ```bash
 # Install prebuilt package from GitHub Releases
-sudo pacman -U tav-2.0.0-1-x86_64.pkg.tar.zst
+sudo pacman -U bitshade-2.1.0-1-x86_64.pkg.tar.zst
 
 # Or build & install from PKGBUILD
 cd packaging/arch && makepkg -si
@@ -108,7 +111,7 @@ sudo cmake --install build
 ```
 
 Build outputs in `build/`:
-- `tav` (`tav.exe` on Windows) — main audio/video player
+- `bitshade` (`bitshade.exe` on Windows) — main terminal video player
 - `benchmark_sixel` — SIMD & Sixel pipeline benchmark
 - `test_render_frame` — single-frame / synthetic Sixel render test
 - `test_play_sequence` — multi-frame sequence test
@@ -118,7 +121,7 @@ Build outputs in `build/`:
 ## Usage
 
 ```bash
-tav <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <none|blue_noise|bayer>] [--palette <24bit|adaptive8|xterm256>]
+bitshade <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <none|blue_noise|bayer>] [--palette <24bit|adaptive8|xterm256>] [--input-ipc-server <path>]
 ```
 
 ### CLI Options
@@ -129,10 +132,38 @@ tav <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <non
 | `--no-letterbox` | Disable black letterbox/pillarbox padding |
 | `--dither <mode>` | `none` (default, zero noise), `blue_noise`, or `bayer` |
 | `--palette <mode>` | `24bit` (default, 24-bit Sliced Sixel), `adaptive8` (single-frame Oklab palette), or `xterm256` (fixed XTerm-256) |
-| `-v` / `--version` | Print `TAV` version and exit |
+| `--input-ipc-server <path>` | Enable JSON IPC server (`\\.\pipe\bitshade` on Windows, `/tmp/bitshade.sock` on Linux) |
+| `-v` / `--version` | Print `BITSHADE` version and exit |
 | `-h` / `--help` | Print usage and keyboard controls |
 
-### Keyboard Controls (MPV-Style)
+### Backend JSON IPC
+
+Start BitShade with an IPC endpoint:
+
+```bash
+# Linux
+bitshade video.mp4 --input-ipc-server=/tmp/bitshade.sock
+
+# Windows
+bitshade video.mp4 --input-ipc-server=\\.\pipe\bitshade
+```
+
+Send newline-delimited JSON commands (or plain text like `cycle pause`):
+
+```json
+{"command": ["get_property", "time-pos"], "request_id": 1}
+{"command": ["set_property", "volume", 80], "request_id": 2}
+{"command": ["seek", 10, "relative"]}
+{"command": ["cycle", "pause"]}
+{"command": ["observe_property", 1, "pause"]}
+{"command": ["quit"]}
+```
+
+Supported commands: `quit`, `stop`, `cycle`, `get_property`, `set_property`, `add`, `seek`, `observe_property`, `unobserve_property`, `show_text`, `get_version`, `client_name`.
+Supported properties: `pause`, `mute`, `volume`, `time-pos`, `playback-time`, `duration`, `percent-pos`, `eof-reached`, `path`, `filename`, `media-title`, `width`, `height`, `osd-width`, `osd-height`, `fps`, `estimated-vf-fps`, `osd`, `dither`, `palette`, `audio`.
+Emitted events: `file-loaded`, `seek`, `pause`, `unpause`, `end-file`, `property-change`.
+
+### Keyboard Controls
 
 | Key | Action |
 | :--- | :--- |
@@ -159,6 +190,7 @@ Run the built-in test and benchmark binaries after building:
 ./build/benchmark_sixel
 ./build/test_render_frame
 ./build/test_play_sequence
+./build/test_ipc
 ```
 
 To decode a generated `.sixel` file back into a PNG for inspection (requires Python `numpy` and `Pillow`):
@@ -179,15 +211,16 @@ python tests/decode_sixel.py test_24bit_sixel.sixel preview.png
 │   ├── build-deb.sh
 │   ├── debian/           # Debian/Ubuntu apt metadata (control, rules, changelog)
 │   └── arch/             # Arch Linux PKGBUILD + .SRCINFO
-├── tav/                  # Python pip CLI wrapper package
+├── bitshade/             # Python pip CLI wrapper package
 ├── include/
 │   ├── audio/            # AudioEngine + miniaudio.h
+│   ├── ipc/              # Cross-platform IpcServer (Named Pipe / AF_UNIX JSON IPC)
 │   ├── media/            # FFmpegPipeDecoder + VideoFrame
 │   ├── sixel/            # Palette, SixelEncoder, BayerDither, BlueNoise, AVX2/Scalar bitpackers
 │   ├── terminal/         # TerminalInfo + RAII TerminalScope
 │   └── ui/               # OsdRenderer
 ├── src/                  # C++20 implementations + main.cpp
-└── tests/                # benchmark_sixel, test_render_frame, test_play_sequence, decode_sixel.py
+└── tests/                # benchmark_sixel, test_render_frame, test_play_sequence, test_ipc, decode_sixel.py
 ```
 
 ## License

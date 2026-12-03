@@ -27,14 +27,14 @@ class CMakeBuildExt(build_ext):
         bin_dir = ext_dir / "_bin"
         bin_dir.mkdir(parents=True, exist_ok=True)
 
-        exe_name = "tav.exe" if sys.platform == "win32" else "tav"
+        exe_name = "bitshade.exe" if sys.platform == "win32" else "bitshade"
         target_bin = bin_dir / exe_name
 
-        prebuilt = os.environ.get("TAV_PREBUILT_BINARY")
+        prebuilt = os.environ.get("BITSHADE_PREBUILT_BINARY")
         if prebuilt:
             prebuilt_path = Path(prebuilt)
             if not prebuilt_path.is_file():
-                raise RuntimeError(f"TAV_PREBUILT_BINARY not found: {prebuilt_path}")
+                raise RuntimeError(f"BITSHADE_PREBUILT_BINARY not found: {prebuilt_path}")
             shutil.copy2(prebuilt_path, target_bin)
             if sys.platform != "win32":
                 os.chmod(target_bin, 0o755)
@@ -48,7 +48,7 @@ class CMakeBuildExt(build_ext):
         cmake_args = [
             f"-DCMAKE_BUILD_TYPE={cfg}",
         ]
-        build_args = ["--config", cfg, "--target", "tav"]
+        build_args = ["--config", cfg, "--target", "bitshade"]
 
         # Parallel jobs
         build_args.extend(["--parallel", str(max(1, os.cpu_count() or 2))])
@@ -95,7 +95,7 @@ class CMakeBuildExt(build_ext):
             vs_cmake_comm = vs_cmake.replace("BuildTools", "Community")
             if os.path.isfile(vs_cmake_comm):
                 return vs_cmake_comm
-        raise RuntimeError("CMake >= 3.20 is required to build TAV from source.")
+        raise RuntimeError("CMake >= 3.20 is required to build BitShade from source.")
 
 
 class BdistWheel(_bdist_wheel):
@@ -109,13 +109,13 @@ class BdistWheel(_bdist_wheel):
 
 
 setup(
-    packages=find_packages(include=["tav", "tav.*"]),
-    ext_modules=[CMakeExtension("tav._native")],
+    packages=find_packages(include=["bitshade", "bitshade.*"]),
+    ext_modules=[CMakeExtension("bitshade._native")],
     cmdclass={
         "build_ext": CMakeBuildExt,
         "bdist_wheel": BdistWheel,
     },
     include_package_data=True,
-    package_data={"tav": ["_bin/*"]},
+    package_data={"bitshade": ["_bin/*"]},
     zip_safe=False,
 )

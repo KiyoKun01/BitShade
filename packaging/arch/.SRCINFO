@@ -1,6 +1,6 @@
-pkgbase = tav
-	pkgdesc = TAV - Terminal Audio Video player with 24-bit Sliced Sixel output
-	pkgver = 2.0.0
+pkgbase = bitshade
+	pkgdesc = BITSHADE - Terminal Video Player. Every frame. Every shade. In your terminal.
+	pkgver = 2.1.0
 	pkgrel = 1
 	url = https://github.com/KiyoKun01/Terminal-Player
 	arch = x86_64
@@ -10,7 +10,7 @@ pkgbase = tav
 	makedepends = gcc
 	depends = ffmpeg
 	depends = gcc-libs
-	source = tav-2.0.0.tar.gz::https://github.com/KiyoKun01/Terminal-Player/archive/refs/tags/v2.0.0.tar.gz
+	source = bitshade-2.1.0.tar.gz::https://github.com/KiyoKun01/Terminal-Player/archive/refs/tags/v2.1.0.tar.gz
 	sha256sums = SKIP
 
-pkgname = tav
+pkgname = bitshade

@@ -1,8 +1,8 @@
 # Maintainer: KiyoKun01 <https://github.com/KiyoKun01/Terminal-Player>
-pkgname=tav
-pkgver=2.0.0
+pkgname=bitshade
+pkgver=2.1.0
 pkgrel=1
-pkgdesc='TAV - Terminal Audio Video player with 24-bit Sliced Sixel output'
+pkgdesc='BITSHADE - Terminal Video Player. Every frame. Every shade. In your terminal.'
 arch=('x86_64')
 url='https://github.com/KiyoKun01/Terminal-Player'
 license=('GPL-3.0-or-later')
@@ -23,6 +23,7 @@ check() {
     cd "Terminal-Player-$pkgver"
     ./build/test_render_frame
     ./build/test_play_sequence
+    ./build/test_ipc
 }
 
 package() {

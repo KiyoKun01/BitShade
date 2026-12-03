@@ -16,7 +16,7 @@
 #include <sys/wait.h>
 #endif
 
-namespace tav::media {
+namespace bitshade::media {
 
 std::string FFmpegPipeDecoder::findFFmpegBinary() {
     const char* env_path = std::getenv("FFMPEG_PATH");
@@ -428,4 +428,4 @@ void FFmpegPipeDecoder::close() {
     stopProcess();
 }
 
-} // namespace tav::media
+} // namespace bitshade::media

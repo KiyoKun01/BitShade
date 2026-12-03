@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace tav::sixel {
+namespace bitshade::sixel {
 
 // Christoph Peters CC0 64x64x3 RGB Void-and-Cluster Blue Noise matrix (Chafa reference)
 alignas(64) inline constexpr uint8_t kBlueNoiseRGB[12288] = {
@@ -776,4 +776,4 @@ alignas(64) inline constexpr uint8_t kBlueNoiseRGB[12288] = {
     0x62, 0x8a, 0x1d, 0x01, 0xdf, 0x3b, 0xb4, 0x03, 0x9f, 0x53, 0xf5, 0xd3, 0x10, 0xb5, 0x42, 0xec
 };
 
-} // namespace tav::sixel
+} // namespace bitshade::sixel

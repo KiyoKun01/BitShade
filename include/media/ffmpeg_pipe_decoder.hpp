@@ -6,7 +6,7 @@
 #include <memory>
 #include <atomic>
 
-namespace tav::media {
+namespace bitshade::media {
 
 class FFmpegPipeDecoder {
 public:
@@ -92,4 +92,4 @@ private:
     void stopProcess();
 };
 
-} // namespace tav::media
+} // namespace bitshade::media

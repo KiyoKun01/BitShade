@@ -19,6 +19,7 @@ compile_commands.json
 *.whl
 *.egg-info/
 tav/_bin/
+bitshade/_bin/
 
 # Compiler & Linker Artifacts
 *.obj

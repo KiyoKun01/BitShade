@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace tav::terminal {
+namespace bitshade::terminal {
 
 struct TerminalDimensions {
     uint32_t cols{80};
@@ -22,4 +22,4 @@ public:
     static TerminalDimensions getDimensions();
 };
 
-} // namespace tav::terminal
+} // namespace bitshade::terminal

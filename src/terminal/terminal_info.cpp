@@ -15,7 +15,7 @@
 #include <cstdlib>
 #include <string>
 
-namespace tav::terminal {
+namespace bitshade::terminal {
 
 namespace {
 
@@ -221,4 +221,4 @@ TerminalDimensions TerminalInfo::getDimensions() {
     return dims;
 }
 
-} // namespace tav::terminal
+} // namespace bitshade::terminal

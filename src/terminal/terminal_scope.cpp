@@ -13,7 +13,7 @@
 #include <sys/ioctl.h>
 #endif
 
-namespace tav::terminal {
+namespace bitshade::terminal {
 
 static std::function<void()> g_interrupt_callback;
 static std::atomic<bool> g_is_restored{false};
@@ -137,4 +137,4 @@ void TerminalScope::restore() {
     m_active = false;
 }
 
-} // namespace tav::terminal
+} // namespace bitshade::terminal

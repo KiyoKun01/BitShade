@@ -2,7 +2,7 @@
 
 #include <immintrin.h>
 
-namespace tav::sixel {
+namespace bitshade::sixel {
 
 uint32_t BitpackerAVX2::packBandColor(
     const uint8_t* const rows[6],
@@ -81,4 +81,4 @@ uint32_t BitpackerAVX2::packBandColor(
     return last_active_col >= 0 ? static_cast<uint32_t>(last_active_col + 1) : 0;
 }
 
-} // namespace tav::sixel
+} // namespace bitshade::sixel

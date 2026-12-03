@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-using namespace tav;
+using namespace bitshade;
 
 static int runSyntheticSequenceTest() {
     constexpr uint32_t kWidth = 640;

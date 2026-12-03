@@ -2,7 +2,7 @@
 
 #include <cstdint>
 
-namespace tav::sixel {
+namespace bitshade::sixel {
 
 class BitpackerAVX2 {
 public:
@@ -22,4 +22,4 @@ public:
     );
 };
 
-} // namespace tav::sixel
+} // namespace bitshade::sixel

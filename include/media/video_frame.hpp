@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace tav::media {
+namespace bitshade::media {
 
 struct VideoFrame {
     uint32_t width{0};
@@ -20,4 +20,4 @@ struct MediaMetadata {
     bool has_audio{false};
 };
 
-} // namespace tav::media
+} // namespace bitshade::media

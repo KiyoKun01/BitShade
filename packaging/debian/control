@@ -1,4 +1,4 @@
-Source: tav
+Source: bitshade
 Section: video
 Priority: optional
 Maintainer: KiyoKun01 <https://github.com/KiyoKun01/Terminal-Player>
@@ -7,10 +7,11 @@ Standards-Version: 4.6.2
 Homepage: https://github.com/KiyoKun01/Terminal-Player
 Rules-Requires-Root: no
 
-Package: tav
+Package: bitshade
 Architecture: amd64
 Depends: ${shlibs:Depends}, ${misc:Depends}, ffmpeg
-Description: TAV - Terminal Audio Video player
+Description: BITSHADE - Terminal Video Player
+ Every frame. Every shade. In your terminal.
  High-performance terminal audio/video player written in C++20 for
  Sixel-capable terminals, featuring 24-bit Sliced Sixel output,
  AVX2 SIMD acceleration, FFmpeg decoding, and miniaudio playback.

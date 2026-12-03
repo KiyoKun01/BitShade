@@ -1,4 +1,4 @@
-name: Build & Release TAV
+name: Build & Release BitShade
 
 on:
   push:
@@ -33,6 +33,7 @@ jobs:
         run: |
           ./build-ci/test_render_frame
           ./build-ci/test_play_sequence
+          ./build-ci/test_ipc
           ./build-ci/benchmark_sixel
 
       - name: Build Debian (.deb) package
@@ -45,13 +46,13 @@ jobs:
         run: |
           python3 -m pip install --upgrade pip build setuptools wheel
           python3 -m build --sdist --no-isolation --outdir artifacts
-          TAV_PREBUILT_BINARY="$PWD/build-ci/tav" python3 -m pip wheel --no-build-isolation --no-deps --wheel-dir artifacts .
+          BITSHADE_PREBUILT_BINARY="$PWD/build-ci/bitshade" python3 -m pip wheel --no-build-isolation --no-deps --wheel-dir artifacts .
 
       - name: Archive standalone Linux binary
         run: |
           VER="${GITHUB_REF_NAME#v}"
-          if [ -z "$VER" ] || [ "$VER" = "main" ]; then VER="2.0.0"; fi
-          tar -czf "artifacts/tav-${VER}-linux-x86_64.tar.gz" -C build-ci tav -C "$PWD" LICENSE README.md
+          if [ -z "$VER" ] || [ "$VER" = "main" ]; then VER="2.1.0"; fi
+          tar -czf "artifacts/bitshade-${VER}-linux-x86_64.tar.gz" -C build-ci bitshade -C "$PWD" LICENSE README.md
 
       - uses: actions/upload-artifact@v4
         with:
@@ -79,7 +80,7 @@ jobs:
           VER=$(grep -E '^pkgver=' packaging/arch/PKGBUILD | cut -d= -f2)
           mkdir -p /tmp/archbuild artifacts
           cp packaging/arch/PKGBUILD /tmp/archbuild/
-          git archive --format=tar.gz --prefix="Terminal-Player-${VER}/" HEAD > "/tmp/archbuild/tav-${VER}.tar.gz"
+          git archive --format=tar.gz --prefix="Terminal-Player-${VER}/" HEAD > "/tmp/archbuild/bitshade-${VER}.tar.gz"
           chown -R builder:builder /tmp/archbuild
           su - builder -c "cd /tmp/archbuild && PKGEXT='.pkg.tar.zst' makepkg -f -d --noconfirm"
           cp -v /tmp/archbuild/*.pkg.tar.zst artifacts/
@@ -111,6 +112,7 @@ jobs:
         run: |
           .\build-ci\Release\test_render_frame.exe
           .\build-ci\Release\test_play_sequence.exe
+          .\build-ci\Release\test_ipc.exe
           .\build-ci\Release\benchmark_sixel.exe
 
       - name: Build Windows wheel and zip archive
@@ -118,10 +120,10 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path artifacts | Out-Null
           python -m pip install --upgrade pip setuptools wheel
-          $env:TAV_PREBUILT_BINARY = "$PWD\build-ci\Release\tav.exe"
+          $env:BITSHADE_PREBUILT_BINARY = "$PWD\build-ci\Release\bitshade.exe"
           python -m pip wheel --no-build-isolation --no-deps --wheel-dir artifacts .
-          $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "2.0.0" }
-          Compress-Archive -Path build-ci\Release\tav.exe, LICENSE, README.md -DestinationPath "artifacts\tav-$ver-windows-x64.zip"
+          $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "2.1.0" }
+          Compress-Archive -Path build-ci\Release\bitshade.exe, LICENSE, README.md -DestinationPath "artifacts\bitshade-$ver-windows-x64.zip"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -133,6 +135,8 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: release-files
@@ -141,5 +145,6 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          name: BITSHADE ${{ github.ref_name }}
+          body_path: RELEASE_NOTES.md
           files: release-files/*

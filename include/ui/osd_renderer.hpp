@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-namespace tav::ui {
+namespace bitshade::ui {
 
 struct OsdState {
     bool visible{true};
@@ -35,4 +35,4 @@ public:
     );
 };
 
-} // namespace tav::ui
+} // namespace bitshade::ui

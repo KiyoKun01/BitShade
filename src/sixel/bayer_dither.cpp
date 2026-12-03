@@ -3,7 +3,7 @@
 
 #include <algorithm>
 
-namespace tav::sixel {
+namespace bitshade::sixel {
 
 static const uint8_t kBayer8x8[8][8] = {
     {  0, 32,  8, 40,  2, 34, 10, 42 },
@@ -97,4 +97,4 @@ const int8_t* BayerDither::getBayerMatrix8x8() {
     return reinterpret_cast<const int8_t*>(kBayer8x8);
 }
 
-} // namespace tav::sixel
+} // namespace bitshade::sixel

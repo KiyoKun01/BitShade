@@ -5,7 +5,7 @@
 #include <cstring>
 #include <algorithm>
 
-namespace tav::sixel {
+namespace bitshade::sixel {
 
 static inline char* fast_utoa(uint32_t val, char* buf) {
     if (val < 10) {
@@ -340,4 +340,4 @@ void SixelEncoder::encodeRGB(
     );
 }
 
-} // namespace tav::sixel
+} // namespace bitshade::sixel

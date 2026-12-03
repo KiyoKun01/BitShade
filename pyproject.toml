@@ -3,9 +3,9 @@ requires = ["setuptools>=64", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "tav"
-version = "2.0.0"
-description = "TAV - Terminal Audio Video player with 24-bit Sliced Sixel output"
+name = "bitshade"
+version = "2.1.0"
+description = "BITSHADE - Terminal Video Player. Every frame. Every shade. In your terminal."
 readme = "README.md"
 license = "GPL-3.0-or-later"
 requires-python = ">=3.8"
@@ -30,4 +30,4 @@ Repository = "https://github.com/KiyoKun01/Terminal-Player"
 Releases = "https://github.com/KiyoKun01/Terminal-Player/releases"
 
 [project.scripts]
-tav = "tav:main"
+bitshade = "bitshade:main"

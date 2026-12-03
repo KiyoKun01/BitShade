@@ -20,7 +20,7 @@
 #include <sys/wait.h>
 #endif
 
-namespace tav::audio {
+namespace bitshade::audio {
 
 // Lock-free single-producer single-consumer circular PCM ring buffer
 class PCMRingBuffer {
@@ -346,4 +346,4 @@ void AudioEngine::close() {
     m_has_audio = false;
 }
 
-} // namespace tav::audio
+} // namespace bitshade::audio

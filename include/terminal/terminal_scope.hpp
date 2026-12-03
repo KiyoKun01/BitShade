@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <functional>
 
-namespace tav::terminal {
+namespace bitshade::terminal {
 
 /**
  * @brief RAII Scope Guard for Terminal Configuration.
@@ -50,4 +50,4 @@ private:
 #endif
 };
 
-} // namespace tav::terminal
+} // namespace bitshade::terminal
