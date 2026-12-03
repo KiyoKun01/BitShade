@@ -24,15 +24,7 @@
 
 ## Demo
 
-<p align="center">
-  <a href="assets/demo.mp4" title="Watch full 720p60 demo video with audio">
-    <img src="assets/demo.webp" alt="BITSHADE 24-bit Sliced Sixel Terminal Video Player Demo" width="800" />
-  </a>
-</p>
-
-<p align="center">
-  <em>Live Windows Terminal playback using 24-bit Sliced Sixel and the bottom OSD dock — click the preview or open <a href="assets/demo.mp4"><code>assets/demo.mp4</code></a> to watch the full 2m26s 60fps demo with audio.</em>
-</p>
+https://github.com/user-attachments/assets/635fa648-9879-49ef-b82d-9536403eec79
 
 ---
 
@@ -221,7 +213,7 @@ python tests/decode_sixel.py test_24bit_sixel.sixel preview.png
 ```text
 ├── CMakeLists.txt
 ├── pyproject.toml / setup.py
-├── assets/               # Monochrome vector logo, wordmark, banner & playback demo
+├── assets/               # Monochrome vector logo, wordmark SVGs/PNGs & showcase banner
 ├── packaging/
 │   ├── build-deb.sh
 │   ├── debian/           # Debian/Ubuntu apt metadata (control, rules, changelog)
