@@ -1,4 +1,15 @@
 <p align="center">
+  <a href="https://github.com/KiyoKun01/BitShade/releases/tag/v2.1.0"><img src="https://img.shields.io/badge/version-2.1.0-446d92?style=flat-square" alt="Version 2.1.0" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-24496b?style=flat-square" alt="License: GPL-3.0" /></a>
+  <img src="https://img.shields.io/badge/C%2B%2B-20-446d92?style=flat-square&logo=cplusplus&logoColor=white" alt="C++20" />
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-24496b?style=flat-square" alt="Platform: Windows | Linux" />
+  <br/>
+  <img src="https://img.shields.io/badge/Sixel-24--bit%20AVX2-446d92?style=flat-square" alt="24-bit Sliced Sixel AVX2" />
+  <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-24496b?style=flat-square" alt="PRs Welcome" /></a>
+  <a href="SECURITY.md"><img src="https://img.shields.io/badge/security-policy-446d92?style=flat-square" alt="Security Policy" /></a>
+</p>
+
+<p align="center">
   <img src="assets/bitshade-wordmark.svg" alt="BITSHADE — Terminal Video Player" width="320" />
 </p>
 
@@ -13,7 +24,9 @@
   <a href="#usage">Usage</a> ·
   <a href="#keyboard-controls">Controls</a> ·
   <a href="#building-from-source">Building</a> ·
-  <a href="#testing--diagnostics">Testing</a>
+  <a href="#testing--diagnostics">Testing</a> ·
+  <a href="#contributing">Contributing</a> ·
+  <a href="#security">Security</a>
 </p>
 
 <p align="center">
@@ -212,6 +225,9 @@ python tests/decode_sixel.py test_24bit_sixel.sixel preview.png
 
 ```text
 ├── CMakeLists.txt
+├── CONTRIBUTING.md
+├── SECURITY.md
+├── LICENSE
 ├── pyproject.toml / setup.py
 ├── assets/               # Monochrome vector logo, wordmark SVGs/PNGs & showcase banner
 ├── packaging/
@@ -229,6 +245,14 @@ python tests/decode_sixel.py test_24bit_sixel.sixel preview.png
 ├── src/                  # C++20 implementations + main.cpp
 └── tests/                # benchmark_sixel, test_render_frame, test_play_sequence, test_ipc, decode_sixel.py
 ```
+
+## Contributing
+
+Contributions, bug reports, and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for build setup, test commands, and coding guidelines.
+
+## Security
+
+Please report security vulnerabilities privately rather than opening a public issue. See [SECURITY.md](SECURITY.md) for reporting instructions and security notes.
 
 ## License
 
