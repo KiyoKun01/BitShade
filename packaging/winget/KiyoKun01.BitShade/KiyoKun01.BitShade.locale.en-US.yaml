@@ -1,0 +1,21 @@
+PackageIdentifier: KiyoKun01.BitShade
+PackageVersion: 2.1.1
+PackageLocale: en-US
+Publisher: KiyoKun01
+PublisherUrl: https://github.com/KiyoKun01
+PublisherSupportUrl: https://github.com/KiyoKun01/BitShade/issues
+PackageName: BITSHADE
+PackageUrl: https://github.com/KiyoKun01/BitShade
+License: GPL-3.0-or-later
+LicenseUrl: https://github.com/KiyoKun01/BitShade/blob/main/LICENSE
+Copyright: Copyright (C) KiyoKun01
+ShortDescription: BITSHADE - Terminal Video Player (Every frame. Every shade. In your terminal.)
+Description: High-performance terminal audio/video player written in C++20 for Sixel-capable terminals, featuring 24-bit Sliced Sixel output, AVX2 SIMD acceleration, FFmpeg decoding, miniaudio playback, and JSON IPC control.
+Tags:
+  - video-player
+  - terminal
+  - sixel
+  - ffmpeg
+  - cli
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

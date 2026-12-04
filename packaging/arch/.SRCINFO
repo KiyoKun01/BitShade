@@ -1,6 +1,6 @@
 pkgbase = bitshade
 	pkgdesc = BITSHADE - Terminal Video Player. Every frame. Every shade. In your terminal.
-	pkgver = 2.1.0
+	pkgver = 2.1.1
 	pkgrel = 1
 	url = https://github.com/KiyoKun01/BitShade
 	arch = x86_64
@@ -10,7 +10,7 @@ pkgbase = bitshade
 	makedepends = gcc
 	depends = ffmpeg
 	depends = gcc-libs
-	source = bitshade-2.1.0.tar.gz::https://github.com/KiyoKun01/BitShade/archive/refs/tags/v2.1.0.tar.gz
+	source = bitshade-2.1.1.tar.gz::https://github.com/KiyoKun01/BitShade/archive/refs/tags/v2.1.1.tar.gz
 	sha256sums = SKIP
 
 pkgname = bitshade

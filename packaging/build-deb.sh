@@ -11,6 +11,7 @@ cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build "${BUILD_DIR}" --parallel
 "${BUILD_DIR}/test_render_frame"
 "${BUILD_DIR}/test_play_sequence"
+"${BUILD_DIR}/test_ipc"
 
 (
     cd "${BUILD_DIR}"

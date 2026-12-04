@@ -104,7 +104,7 @@ static bool parseBoolValue(const ipc::IpcValue& v, bool& out) {
 int main(int argc, char* argv[]) {
     if (argc >= 2 && (std::string(argv[1]) == "--version" || std::string(argv[1]) == "-v")) {
 #ifndef BITSHADE_VERSION
-#define BITSHADE_VERSION "2.1.0"
+#define BITSHADE_VERSION "2.1.1"
 #endif
         std::cout << "BITSHADE " << BITSHADE_VERSION << " - Terminal Video Player\n";
         std::cout << "Every frame. Every shade. In your terminal.\n";

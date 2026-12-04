@@ -1,3 +1,11 @@
+bitshade (2.1.1-1) unstable; urgency=medium
+
+  * Link Windows MSVC C++ runtime statically (/MT) for zero-VCRedist standalone execution.
+  * Add one-shot installers (install.ps1 via irm, install.sh via curl), Scoop bucket, and WinGet manifests with automatic FFmpeg/FFprobe installation.
+  * Auto-bootstrap missing FFmpeg/FFprobe in Python pip wrapper (bitshade --install-deps) and unify WinGet/BitShade binary lookup.
+
+ -- KiyoKun01 <https://github.com/KiyoKun01/BitShade>  Fri, 04 Dec 2026 09:00:00 +0545
+
 bitshade (2.1.0-1) unstable; urgency=medium
 
   * Rebrand project to BITSHADE — Terminal Video Player ("Every frame. Every shade. In your terminal.").

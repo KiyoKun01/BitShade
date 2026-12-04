@@ -16,87 +16,76 @@
 #include <sys/wait.h>
 #endif
 
-namespace bitshade::media {
+namespace {
 
-std::string FFmpegPipeDecoder::findFFmpegBinary() {
-    const char* env_path = std::getenv("FFMPEG_PATH");
+std::string findToolBinary(const char* env_var, const char* exe_name) {
+    const char* env_path = std::getenv(env_var);
     if (env_path && std::filesystem::exists(env_path)) {
         return env_path;
     }
 
 #ifdef _WIN32
+    std::string win_exe = std::string(exe_name) + ".exe";
     char found_buf[MAX_PATH];
-    if (SearchPathA(nullptr, "ffmpeg.exe", nullptr, MAX_PATH, found_buf, nullptr) > 0) {
+    if (SearchPathA(nullptr, win_exe.c_str(), nullptr, MAX_PATH, found_buf, nullptr) > 0) {
         return found_buf;
+    }
+
+    const char* local_app_data = std::getenv("LOCALAPPDATA");
+    if (local_app_data) {
+        std::string bitshade_bin = std::string(local_app_data) + "\\BitShade\\bin\\" + win_exe;
+        if (std::filesystem::exists(bitshade_bin)) return bitshade_bin;
+
+        std::string winget_link = std::string(local_app_data) + "\\Microsoft\\WinGet\\Links\\" + win_exe;
+        if (std::filesystem::exists(winget_link)) return winget_link;
     }
 
     const char* user_profile = std::getenv("USERPROFILE");
     if (user_profile) {
-        std::string scoop_bin = std::string(user_profile) + "\\scoop\\apps\\ffmpeg\\current\\bin\\ffmpeg.exe";
+        std::string scoop_bin = std::string(user_profile) + "\\scoop\\apps\\ffmpeg\\current\\bin\\" + win_exe;
         if (std::filesystem::exists(scoop_bin)) return scoop_bin;
 
-        std::string scoop_shim = std::string(user_profile) + "\\scoop\\shims\\ffmpeg.exe";
+        std::string scoop_shim = std::string(user_profile) + "\\scoop\\shims\\" + win_exe;
         if (std::filesystem::exists(scoop_shim)) return scoop_shim;
     }
 
     const char* program_data = std::getenv("ProgramData");
     if (program_data) {
-        std::string choco_path = std::string(program_data) + "\\chocolatey\\bin\\ffmpeg.exe";
+        std::string choco_path = std::string(program_data) + "\\chocolatey\\bin\\" + win_exe;
         if (std::filesystem::exists(choco_path)) return choco_path;
     }
 
     const std::string common[] = {
-        "C:\\ffmpeg\\bin\\ffmpeg.exe",
-        "C:\\Program Files\\ffmpeg\\bin\\ffmpeg.exe"
+        std::string("C:\\ffmpeg\\bin\\") + win_exe,
+        std::string("C:\\Program Files\\ffmpeg\\bin\\") + win_exe
     };
     for (const auto& p : common) {
         if (std::filesystem::exists(p)) return p;
     }
+    return win_exe;
 #else
     const std::string common[] = {
-        "/usr/bin/ffmpeg",
-        "/usr/local/bin/ffmpeg",
-        "/opt/homebrew/bin/ffmpeg"
+        std::string("/usr/bin/") + exe_name,
+        std::string("/usr/local/bin/") + exe_name,
+        std::string("/opt/homebrew/bin/") + exe_name
     };
     for (const auto& p : common) {
         if (std::filesystem::exists(p)) return p;
     }
-#endif
-
-#ifdef _WIN32
-    return "ffmpeg.exe";
-#else
-    return "ffmpeg";
+    return exe_name;
 #endif
 }
 
+} // namespace
+
+namespace bitshade::media {
+
+std::string FFmpegPipeDecoder::findFFmpegBinary() {
+    return findToolBinary("FFMPEG_PATH", "ffmpeg");
+}
+
 std::string FFmpegPipeDecoder::findFFprobeBinary() {
-    const char* env_path = std::getenv("FFPROBE_PATH");
-    if (env_path && std::filesystem::exists(env_path)) {
-        return env_path;
-    }
-
-#ifdef _WIN32
-    char found_buf[MAX_PATH];
-    if (SearchPathA(nullptr, "ffprobe.exe", nullptr, MAX_PATH, found_buf, nullptr) > 0) {
-        return found_buf;
-    }
-
-    const char* user_profile = std::getenv("USERPROFILE");
-    if (user_profile) {
-        std::string scoop_bin = std::string(user_profile) + "\\scoop\\apps\\ffmpeg\\current\\bin\\ffprobe.exe";
-        if (std::filesystem::exists(scoop_bin)) return scoop_bin;
-
-        std::string scoop_shim = std::string(user_profile) + "\\scoop\\shims\\ffprobe.exe";
-        if (std::filesystem::exists(scoop_shim)) return scoop_shim;
-    }
-#endif
-
-#ifdef _WIN32
-    return "ffprobe.exe";
-#else
-    return "ffprobe";
-#endif
+    return findToolBinary("FFPROBE_PATH", "ffprobe");
 }
 
 bool FFmpegPipeDecoder::probeMedia(const std::string& filepath, MediaMetadata& out_meta) {

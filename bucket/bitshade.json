@@ -1,0 +1,27 @@
+{
+    "version": "2.1.1",
+    "description": "BITSHADE - Terminal Video Player (Every frame. Every shade. In your terminal.)",
+    "homepage": "https://github.com/KiyoKun01/BitShade",
+    "license": "GPL-3.0-or-later",
+    "depends": [
+        "ffmpeg"
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/KiyoKun01/BitShade/releases/download/v2.1.1/bitshade-2.1.1-windows-x64.zip",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+    },
+    "bin": "bitshade.exe",
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/KiyoKun01/BitShade/releases/download/v$version/bitshade-$version-windows-x64.zip",
+                "hash": {
+                    "url": "$baseurl/SHA256SUMS.txt"
+                }
+            }
+        }
+    }
+}

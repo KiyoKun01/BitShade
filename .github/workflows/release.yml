@@ -51,7 +51,7 @@ jobs:
       - name: Archive standalone Linux binary
         run: |
           VER="${GITHUB_REF_NAME#v}"
-          if [ -z "$VER" ] || [ "$VER" = "main" ]; then VER="2.1.0"; fi
+          if [ -z "$VER" ] || [ "$VER" = "main" ]; then VER="2.1.1"; fi
           tar -czf "artifacts/bitshade-${VER}-linux-x86_64.tar.gz" -C build-ci bitshade -C "$PWD" LICENSE README.md
 
       - uses: actions/upload-artifact@v4
@@ -122,7 +122,7 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           $env:BITSHADE_PREBUILT_BINARY = "$PWD\build-ci\Release\bitshade.exe"
           python -m pip wheel --no-build-isolation --no-deps --wheel-dir artifacts .
-          $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "2.1.0" }
+          $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "2.1.1" }
           Compress-Archive -Path build-ci\Release\bitshade.exe, LICENSE, README.md -DestinationPath "artifacts\bitshade-$ver-windows-x64.zip"
 
       - uses: actions/upload-artifact@v4
@@ -136,11 +136,61 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/download-artifact@v4
         with:
           path: release-files
           merge-multiple: true
+
+      - name: Generate SHA256SUMS and sync Scoop/WinGet manifests
+        run: |
+          (cd release-files && rm -f SHA256SUMS.txt && sha256sum * > SHA256SUMS.txt)
+          VER="${GITHUB_REF_NAME#v}"
+          WIN_ZIP="release-files/bitshade-${VER}-windows-x64.zip"
+          if [ -f "$WIN_ZIP" ]; then
+            WIN_SHA_LOWER=$(sha256sum "$WIN_ZIP" | awk '{print $1}')
+            WIN_SHA_UPPER=$(echo "$WIN_SHA_LOWER" | tr '[:lower:]' '[:upper:]')
+            export VER WIN_SHA_LOWER WIN_SHA_UPPER
+            python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+
+          ver = os.environ["VER"]
+          sha_l = os.environ["WIN_SHA_LOWER"]
+          sha_u = os.environ["WIN_SHA_UPPER"]
+          zip_url = f"https://github.com/KiyoKun01/BitShade/releases/download/v{ver}/bitshade-{ver}-windows-x64.zip"
+
+          scoop_path = Path("bucket/bitshade.json")
+          if scoop_path.is_file():
+              data = json.loads(scoop_path.read_text(encoding="utf-8"))
+              data["version"] = ver
+              data["architecture"]["64bit"]["url"] = zip_url
+              data["architecture"]["64bit"]["hash"] = sha_l
+              scoop_path.write_text(json.dumps(data, indent=4) + "\n", encoding="utf-8")
+
+          wg_dir = Path("packaging/winget/KiyoKun01.BitShade")
+          if wg_dir.is_dir():
+              for yf in wg_dir.glob("*.yaml"):
+                  txt = yf.read_text(encoding="utf-8")
+                  txt = re.sub(r"(?m)^PackageVersion:.*$", f"PackageVersion: {ver}", txt)
+                  txt = re.sub(r"(?m)^(\s*InstallerUrl:).*$", f"\\1 {zip_url}", txt)
+                  txt = re.sub(r"(?m)^(\s*InstallerSha256:).*$", f"\\1 {sha_u}", txt)
+                  yf.write_text(txt, encoding="utf-8")
+          PY
+            if ! git diff --quiet bucket/ packaging/winget/; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git stash push -m "manifest-sync" -- bucket/ packaging/winget/
+              git fetch origin main
+              git checkout -B main origin/main
+              git stash pop
+              git add bucket/ packaging/winget/
+              git commit -m "chore: sync Scoop & WinGet manifests for v${VER} [skip ci]"
+              git push origin main || echo "[!] Could not push manifest sync to main."
+            fi
+          fi
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
