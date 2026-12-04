@@ -9,7 +9,7 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/KiyoKun01/BitShade/releases/download/v2.1.1/bitshade-2.1.1-windows-x64.zip",
-            "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+            "hash": "3e9e6288d070c67e53622e736649d0cf03f70e7cf6d9d82cd76504da3214d8b5"
         }
     },
     "bin": "bitshade.exe",
