@@ -182,8 +182,8 @@ jobs:
                   yf.write_text(txt, encoding="utf-8")
           PY
             if ! git diff --quiet bucket/ packaging/winget/; then
-              git config user.name "github-actions[bot]"
-              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git config user.name "Kiyo Kun"
+              git config user.email "kiyo.senpai01@gmail.com"
               git stash push -m "manifest-sync" -- bucket/ packaging/winget/
               git fetch origin main
               git checkout -B main origin/main
