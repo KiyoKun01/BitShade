@@ -11,6 +11,6 @@ Dependencies:
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/KiyoKun01/BitShade/releases/download/v2.1.2/bitshade-2.1.2-windows-x64.zip
-    InstallerSha256: 3E9E6288D070C67E53622E736649D0CF03F70E7CF6D9D82CD76504DA3214D8B5
+    InstallerSha256: F79D472B4197C524DF64BF7EB9BC3409F182BEC893298291B416AEBB6FD16B93
 ManifestType: installer
 ManifestVersion: 1.6.0
