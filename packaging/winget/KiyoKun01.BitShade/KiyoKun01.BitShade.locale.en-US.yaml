@@ -10,7 +10,7 @@ License: GPL-3.0-or-later
 LicenseUrl: https://github.com/KiyoKun01/BitShade/blob/main/LICENSE
 Copyright: Copyright (C) KiyoKun01
 ShortDescription: BITSHADE - Terminal Video Player (Every frame. Every shade. In your terminal.)
-Description: High-performance terminal audio/video player written in C++20 for Sixel-capable terminals, featuring 24-bit Sliced Sixel output, AVX2 SIMD acceleration, FFmpeg decoding, miniaudio playback, and JSON IPC control.
+Description: High-performance terminal audio/video player written in C++20 for Sixel-capable terminals, featuring Sliced Multi-Palette Sixel output, AVX2 SIMD acceleration, FFmpeg decoding, miniaudio playback, and JSON IPC control.
 Tags:
   - video-player
   - terminal

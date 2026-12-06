@@ -12,7 +12,7 @@ requires-python = ">=3.8"
 authors = [
     { name = "KiyoKun01" }
 ]
-keywords = ["terminal", "video-player", "sixel", "ffmpeg", "audio", "cli", "24bit"]
+keywords = ["terminal", "video-player", "sixel", "ffmpeg", "audio", "cli", "sliced-sixel"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",

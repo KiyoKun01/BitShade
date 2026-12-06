@@ -12,6 +12,7 @@ cmake --build "${BUILD_DIR}" --parallel
 "${BUILD_DIR}/test_render_frame"
 "${BUILD_DIR}/test_play_sequence"
 "${BUILD_DIR}/test_ipc"
+"${BUILD_DIR}/test_protocol_invariants"
 
 (
     cd "${BUILD_DIR}"

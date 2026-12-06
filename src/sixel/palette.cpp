@@ -753,11 +753,37 @@ uint32_t Palette::quantizeStrip24Bit(
             }
         }
     } else {
-        // Direct 24-bit RGB nearest-color quantization (Zero Noise)
+        // Direct RGB24 nearest-color quantization (Zero Noise)
         const size_t total = static_cast<size_t>(width) * strip_height;
         for (size_t i = 0; i < total; ++i) {
             indexed_out[i] = lookup_24bit(rgb_strip[i * 3 + 0], rgb_strip[i * 3 + 1], rgb_strip[i * 3 + 2]);
         }
+    }
+
+    // Prune unused registers so strips do not emit unnecessary #i;2;r;g;b palette definitions
+    const size_t total_pixels = static_cast<size_t>(width) * strip_height;
+    bool used[kNumColors] = {false};
+    used[0] = true; // Keep register 0 reserved for black/transparent background
+    for (size_t i = 0; i < total_pixels; ++i) {
+        used[indexed_out[i]] = true;
+    }
+
+    uint8_t remap[kNumColors] = {0};
+    uint32_t compacted = 1;
+    for (uint32_t c = 1; c < num_colors; ++c) {
+        if (used[c]) {
+            remap[c] = static_cast<uint8_t>(compacted);
+            if (compacted != c) {
+                out_palette[compacted] = out_palette[c];
+            }
+            compacted++;
+        }
+    }
+    if (compacted < num_colors) {
+        for (size_t i = 0; i < total_pixels; ++i) {
+            indexed_out[i] = remap[indexed_out[i]];
+        }
+        num_colors = compacted;
     }
 
     return num_colors;

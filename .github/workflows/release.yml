@@ -34,6 +34,7 @@ jobs:
           ./build-ci/test_render_frame
           ./build-ci/test_play_sequence
           ./build-ci/test_ipc
+          ./build-ci/test_protocol_invariants
           ./build-ci/benchmark_sixel
 
       - name: Build Debian (.deb) package
@@ -113,6 +114,7 @@ jobs:
           .\build-ci\Release\test_render_frame.exe
           .\build-ci\Release\test_play_sequence.exe
           .\build-ci\Release\test_ipc.exe
+          .\build-ci\Release\test_protocol_invariants.exe
           .\build-ci\Release\benchmark_sixel.exe
 
       - name: Build Windows wheel and zip archive

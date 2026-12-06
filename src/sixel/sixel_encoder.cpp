@@ -221,7 +221,8 @@ void SixelEncoder::encodeRGB24Sixel(
     std::string& output,
     bool use_synchronized_update,
     DitherMode dither_mode,
-    uint32_t cell_height
+    uint32_t cell_height,
+    bool use_strip_cache
 ) {
     if (!rgb_data || width == 0 || height == 0) return;
 
@@ -251,17 +252,31 @@ void SixelEncoder::encodeRGB24Sixel(
         output.reserve(2 * 1024 * 1024);
     }
 
-    if (use_synchronized_update) {
-        output.append("\033[?2026h");
-    }
+    const size_t frame_rgb_bytes = static_cast<size_t>(width) * height * 3;
+    const bool cache_valid = use_strip_cache && m_has_prev_rgb &&
+                             m_prev_rgb_w == width && m_prev_rgb_h == height &&
+                             m_prev_cell_height == ch && m_prev_dither == dither_mode &&
+                             m_prev_rgb.size() == frame_rgb_bytes;
 
     RGBColor strip_palette[Palette::kNumColors];
     char buf[32];
+    uint32_t emitted_strips = 0;
 
     for (uint32_t y0 = 0; y0 < height; y0 += kStripHeight) {
         const uint32_t strip_h = std::min(kStripHeight, height - y0);
+        const size_t strip_offset = static_cast<size_t>(y0) * width * 3;
+        const size_t strip_bytes = static_cast<size_t>(strip_h) * width * 3;
+        const uint8_t* rgb_strip = rgb_data + strip_offset;
+
+        if (cache_valid && std::memcmp(rgb_strip, m_prev_rgb.data() + strip_offset, strip_bytes) == 0) {
+            continue;
+        }
+
+        if (use_synchronized_update && emitted_strips == 0) {
+            output.append("\033[?2026h");
+        }
+
         const uint32_t text_row = 1 + (y0 / kStripHeight) * rows_per_strip;
-        const uint8_t* rgb_strip = rgb_data + (static_cast<size_t>(y0) * width * 3);
 
         uint32_t num_colors = Palette::quantizeStrip24Bit(
             rgb_strip,
@@ -275,7 +290,7 @@ void SixelEncoder::encodeRGB24Sixel(
             y0
         );
 
-        // Position cursor at start of 3-row block: \033[<row>;1H
+        // Position cursor at start of strip row block: \033[<row>;1H
         char* p = buf;
         *p++ = '\033';
         *p++ = '[';
@@ -298,10 +313,20 @@ void SixelEncoder::encodeRGB24Sixel(
         appendBandData(m_indexed_scratch.data(), width, strip_h, num_colors, output, false);
 
         output.append("\033\\");
+        emitted_strips++;
     }
 
-    if (use_synchronized_update) {
+    if (use_synchronized_update && emitted_strips > 0) {
         output.append("\033[?2026l");
+    }
+
+    if (use_strip_cache) {
+        m_prev_rgb.assign(rgb_data, rgb_data + frame_rgb_bytes);
+        m_prev_rgb_w = width;
+        m_prev_rgb_h = height;
+        m_prev_cell_height = ch;
+        m_prev_dither = dither_mode;
+        m_has_prev_rgb = true;
     }
 }
 

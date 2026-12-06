@@ -1,9 +1,9 @@
 #include "terminal/terminal_scope.hpp"
+#include "terminal/io_utils.hpp"
 
-#include <iostream>
-#include <cstdio>
 #include <atomic>
 #include <csignal>
+#include <cstring>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -27,9 +27,12 @@ static HANDLE g_h_out = INVALID_HANDLE_VALUE;
 static BOOL WINAPI consoleCtrlHandler(DWORD signal) {
     if (signal == CTRL_C_EVENT || signal == CTRL_BREAK_EVENT || signal == CTRL_CLOSE_EVENT) {
         if (!g_is_restored.exchange(true)) {
-            const char reset_seq[] = "\033[?7h\033[?25h\033[?1049l\033[0m";
-            DWORD written = 0;
-            WriteFile(g_h_out, reset_seq, static_cast<DWORD>(sizeof(reset_seq) - 1), &written, nullptr);
+            writeAllHandle(
+                g_h_out,
+                TerminalScope::kExitSequences,
+                std::strlen(TerminalScope::kExitSequences),
+                nullptr
+            );
             if (g_orig_in != 0) SetConsoleMode(g_h_in, g_orig_in);
             if (g_orig_out != 0) SetConsoleMode(g_h_out, g_orig_out);
         }
@@ -47,9 +50,12 @@ static bool g_termios_saved = false;
 static void posixSignalHandler(int sig) {
     (void)sig;
     if (!g_is_restored.exchange(true)) {
-        const char reset_seq[] = "\033[?7h\033[?25h\033[?1049l\033[0m";
-        ssize_t written = write(STDOUT_FILENO, reset_seq, sizeof(reset_seq) - 1);
-        (void)written;
+        writeAllFd(
+            STDOUT_FILENO,
+            TerminalScope::kExitSequences,
+            std::strlen(TerminalScope::kExitSequences),
+            nullptr
+        );
         if (g_termios_saved) {
             tcsetattr(STDIN_FILENO, TCSANOW, &g_orig_termios_data);
         }
@@ -109,8 +115,7 @@ void TerminalScope::setupConsole() {
     }
 #endif
 
-    // Switch to alternate screen, hide cursor, disable line wrap, reset DECSDM (allow cursor positioning), clear screen
-    std::cout << "\033[?1049h\033[?25l\033[?7l\033[?80l\033[2J\033[H" << std::flush;
+    writeStdoutAll(kEnterSequences, std::strlen(kEnterSequences), nullptr);
     m_active = true;
 }
 
@@ -118,8 +123,7 @@ void TerminalScope::restore() {
     if (!m_active) return;
     if (g_is_restored.exchange(true)) return;
 
-    // Restore wrap, show cursor, exit alternate screen, reset colors
-    std::cout << "\033[?7h\033[?25h\033[?1049l\033[0m" << std::flush;
+    writeStdoutAll(kExitSequences, std::strlen(kExitSequences), nullptr);
 
 #ifdef _WIN32
     if (g_h_in != INVALID_HANDLE_VALUE && m_orig_in_mode != 0) {

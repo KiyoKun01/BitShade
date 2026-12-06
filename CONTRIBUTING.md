@@ -44,10 +44,11 @@ Run all built-in tests and benchmarks after every change before opening a pull r
 ./build/test_render_frame
 ./build/test_play_sequence
 ./build/test_ipc
+./build/test_protocol_invariants
 ./build/benchmark_sixel
 ```
 
-*(On Windows, run `.\build\test_render_frame.exe`, `.\build\test_play_sequence.exe`, `.\build\test_ipc.exe`, and `.\build\benchmark_sixel.exe`.)*
+*(On Windows, run `.\build\test_render_frame.exe`, `.\build\test_play_sequence.exe`, `.\build\test_ipc.exe`, `.\build\test_protocol_invariants.exe`, and `.\build\benchmark_sixel.exe`.)*
 
 If you modify packaging metadata or the Python CLI wrapper, also verify the wheel build cleanly:
 
@@ -62,7 +63,8 @@ python -m pip wheel --no-build-isolation --no-deps -w dist .
 - **Keep dependencies minimal:** Core video/audio decoding uses `ffmpeg`/`ffprobe` pipes, audio playback uses embedded `include/audio/miniaudio.h`, and the JSON IPC server (`include/ipc/`, `src/ipc/`) has zero external JSON dependencies. Please discuss before introducing new third-party dependencies.
 - **Compiler cleanliness:** Keep code C++20 compliant (`bitshade::` namespaces) with zero new warnings under GCC/Clang (`-Wall -Wextra`) and MSVC (`/W4`).
 - **SIMD & Scalar parity:** Changes to Sixel quantization or bit-packing (`src/sixel/bitpacker_avx2.cpp`) must keep identical behavior with the scalar path (`src/sixel/bitpacker_scalar.cpp`).
-- **Terminal state safety:** Ensure raw mode, alternate screen, and cursor visibility cleanup inside `terminal::TerminalScope` remain RAII-safe across all error paths and signals.
+- **Terminal state & I/O safety:** Always write frame buffers using `terminal::writeStdoutAll` (never ignore `write()` / `WriteFile()` short writes), preserve RAII cleanup in `terminal::TerminalScope` (`\033\\\033[?2026l`, `?1070h`/`?8452h`), and handle POSIX CSI arrow sequences safely without misreading them as standalone `ESC` quit.
+- **Honest benchmarks & protocol invariants:** Never benchmark identical static frames with temporal caching enabled, state clearly whether numbers reflect CPU encoding vs terminal rendering, keep docs accurate about protocol limits (Sixel `0–100%` integer RGB registers, `<= 256` colors per slice), and keep `test_protocol_invariants` passing on every change.
 - **Documentation & tests:** Update `README.md` or add regression coverage in `tests/` when changing CLI flags, IPC commands/properties, or rendering behavior.
 
 ---
