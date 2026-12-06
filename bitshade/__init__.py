@@ -11,7 +11,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-__version__ = "2.1.1"
+__version__ = "2.1.2"
 __all__ = ["__version__", "ensure_dependencies", "get_binary_path", "main"]
 
 _FFMPEG_WINDOWS_URL = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"

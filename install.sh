@@ -6,7 +6,7 @@ set -euo pipefail
 #   curl -fsSL https://raw.githubusercontent.com/KiyoKun01/BitShade/main/install.sh | bash
 
 REPO="KiyoKun01/BitShade"
-FALLBACK_VERSION="2.1.1"
+FALLBACK_VERSION="2.1.2"
 VERSION="${BITSHADE_VERSION:-}"
 INSTALL_DIR="${BITSHADE_INSTALL_DIR:-}"
 LOCAL_ARCHIVE="${BITSHADE_LOCAL_ARCHIVE:-}"

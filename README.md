@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/KiyoKun01/BitShade/releases/tag/v2.1.1"><img src="https://img.shields.io/badge/version-2.1.1-446d92?style=flat-square" alt="Version 2.1.1" /></a>
+  <a href="https://github.com/KiyoKun01/BitShade/releases/tag/v2.1.2"><img src="https://img.shields.io/badge/version-2.1.2-446d92?style=flat-square" alt="Version 2.1.2" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-24496b?style=flat-square" alt="License: GPL-3.0" /></a>
   <img src="https://img.shields.io/badge/C%2B%2B-20-446d92?style=flat-square&logo=cplusplus&logoColor=white" alt="C++20" />
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-24496b?style=flat-square" alt="Platform: Windows | Linux" />
@@ -117,8 +117,8 @@ Install from GitHub or a downloaded `.whl` from [Releases](https://github.com/Ki
 pip install git+https://github.com/KiyoKun01/BitShade.git
 
 # Or install a prebuilt wheel from GitHub Releases (no compiler required)
-pip install bitshade-2.1.1-py3-none-win_amd64.whl       # Windows x64
-pip install bitshade-2.1.1-py3-none-linux_x86_64.whl    # Linux x86_64
+pip install bitshade-2.1.2-py3-none-win_amd64.whl       # Windows x64
+pip install bitshade-2.1.2-py3-none-linux_x86_64.whl    # Linux x86_64
 
 # Optional: pre-install/verify runtime FFmpeg dependencies right away
 bitshade --install-deps
@@ -129,7 +129,7 @@ bitshade --install-deps
 Download the `.deb` package from [Releases](https://github.com/KiyoKun01/BitShade/releases) (automatically pulls `ffmpeg`, or build locally via `./packaging/build-deb.sh`):
 
 ```bash
-sudo apt install ./bitshade_2.1.1_amd64.deb
+sudo apt install ./bitshade_2.1.2_amd64.deb
 ```
 
 ### `pacman` (Arch Linux)
@@ -138,7 +138,7 @@ Install a release package with `pacman -U` (automatically pulls `ffmpeg`) or bui
 
 ```bash
 # Install prebuilt package from GitHub Releases
-sudo pacman -U bitshade-2.1.1-1-x86_64.pkg.tar.zst
+sudo pacman -U bitshade-2.1.2-1-x86_64.pkg.tar.zst
 
 # Or build & install from PKGBUILD
 cd packaging/arch && makepkg -si
