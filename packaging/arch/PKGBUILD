@@ -24,6 +24,7 @@ check() {
     ./build/test_render_frame
     ./build/test_play_sequence
     ./build/test_ipc
+    ./build/test_protocol_invariants
 }
 
 package() {

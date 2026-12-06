@@ -1,5 +1,6 @@
 #include "terminal/terminal_scope.hpp"
 #include "terminal/terminal_info.hpp"
+#include "terminal/io_utils.hpp"
 #include "sixel/palette.hpp"
 #include "sixel/sixel_encoder.hpp"
 #include "media/ffmpeg_pipe_decoder.hpp"
@@ -17,6 +18,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <string>
 #include <vector>
 
 #ifdef _WIN32
@@ -41,25 +43,75 @@ static bool checkKeyPress(char& out_char) {
             else if (ext == 77) out_char = 'l'; // Right arrow
             else if (ext == 72) out_char = 'k'; // Up arrow
             else if (ext == 80) out_char = 'j'; // Down arrow
+            else return false;
             return true;
+        }
+        if (ch == 27) {
+            // Disambiguate standalone ESC from VT escape/arrow sequences under ConPTY
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+            if (_kbhit()) {
+                std::string seq(1, '\033');
+                while (_kbhit() && seq.size() < 16) {
+                    char next_ch = static_cast<char>(_getch());
+                    seq.push_back(next_ch);
+                    if (seq.size() >= 3 && (seq[1] == '[' || seq[1] == 'O') &&
+                        next_ch >= 0x40 && next_ch <= 0x7E) {
+                        break;
+                    }
+                }
+                char mapped = terminal::mapAnsiEscapeSequence(seq);
+                if (mapped != 0) {
+                    out_char = mapped;
+                    return true;
+                }
+                return false;
+            }
         }
         out_char = static_cast<char>(ch);
         return true;
     }
     return false;
 #else
-    struct timeval tv{0, 0};
-    fd_set fds;
-    FD_ZERO(&fds);
-    FD_SET(STDIN_FILENO, &fds);
-    if (select(STDIN_FILENO + 1, &fds, nullptr, nullptr, &tv) > 0) {
-        char ch = 0;
-        if (read(STDIN_FILENO, &ch, 1) > 0) {
-            out_char = ch;
+    auto readByteWithTimeout = [](char& byte_out, int timeout_ms) -> bool {
+        struct timeval tv{0, timeout_ms * 1000};
+        fd_set fds;
+        FD_ZERO(&fds);
+        FD_SET(STDIN_FILENO, &fds);
+        if (select(STDIN_FILENO + 1, &fds, nullptr, nullptr, &tv) > 0) {
+            return read(STDIN_FILENO, &byte_out, 1) > 0;
+        }
+        return false;
+    };
+
+    char ch = 0;
+    if (!readByteWithTimeout(ch, 0)) {
+        return false;
+    }
+
+    if (ch == '\033') {
+        std::string seq(1, '\033');
+        char next_ch = 0;
+        if (readByteWithTimeout(next_ch, 10)) {
+            seq.push_back(next_ch);
+            if (next_ch == '[' || next_ch == 'O') {
+                while (seq.size() < 16 && readByteWithTimeout(next_ch, 5)) {
+                    seq.push_back(next_ch);
+                    if (next_ch >= 0x40 && next_ch <= 0x7E) {
+                        break;
+                    }
+                }
+            }
+        }
+        char mapped = terminal::mapAnsiEscapeSequence(seq);
+        if (mapped != 0) {
+            out_char = mapped;
             return true;
         }
+        return false;
     }
-    return false;
+
+    out_char = ch;
+    return true;
 #endif
 }
 
@@ -116,7 +168,7 @@ int main(int argc, char* argv[]) {
         std::cout << " BITSHADE - Terminal Video Player\n";
         std::cout << " Every frame. Every shade. In your terminal.\n";
         std::cout << "=========================================================\n";
-        std::cout << "Usage: bitshade <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <none|blue_noise|bayer>] [--palette <24bit|adaptive8|xterm256>] [--input-ipc-server <path>]\n";
+        std::cout << "Usage: bitshade <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <none|blue_noise|bayer>] [--palette <sliced|adaptive8|xterm256>] [--no-strip-cache] [--stats] [--input-ipc-server <path>]\n";
         std::cout << "       bitshade --version | --help\n\n";
         std::cout << "Controls:\n";
         std::cout << "  [q / ESC]       Quit\n";
@@ -129,7 +181,7 @@ int main(int argc, char* argv[]) {
         std::cout << "  [m]             Toggle Mute\n";
         std::cout << "  [o]             Toggle On-Screen Display (OSD)\n";
         std::cout << "  [d]             Cycle Dither Mode (None / Blue Noise / Bayer)\n";
-        std::cout << "  [a]             Switch to 24-bit TrueColor Sixel\n";
+        std::cout << "  [a]             Switch to Sliced Multi-Palette Sixel\n";
         std::cout << "  [r]             Reset Palette to 8-bit XTerm-256 (Oklab)\n";
         return 0;
     }
@@ -137,8 +189,10 @@ int main(int argc, char* argv[]) {
     std::string video_path;
     std::string ipc_server_path;
     bool letterbox = true;
-    sixel::DitherMode dither_mode = sixel::DitherMode::None;      // Default to ZERO NOISE (clean, sharp, actual-player mode)
-    bool use_truecolor_sixel = true;                             // Default to 24-bit Sliced Sixel output
+    bool use_strip_cache = true;
+    bool print_stats = false;
+    sixel::DitherMode dither_mode = sixel::DitherMode::None;      // Default to zero dither noise
+    bool use_sliced_sixel = true;                                // Default to Sliced Multi-Palette Sixel
     bool use_adaptive_palette = true;
 
     auto dims = terminal::TerminalInfo::getDimensions();
@@ -146,30 +200,42 @@ int main(int argc, char* argv[]) {
     uint32_t max_height = dims.pixel_height;
     int pos_dim_idx = 0;
 
+    auto applyPaletteArg = [&](const std::string& p) {
+        if (p == "xterm256" || p == "fixed") {
+            use_sliced_sixel = false;
+            use_adaptive_palette = false;
+        } else if (p == "8bit" || p == "adaptive8" || p == "adaptive") {
+            use_sliced_sixel = false;
+            use_adaptive_palette = true;
+        } else {
+            use_sliced_sixel = true;
+            use_adaptive_palette = true;
+        }
+    };
+    auto applyDitherArg = [&](const std::string& d) {
+        if (d == "blue_noise" || d == "bluenoise" || d == "chafa") dither_mode = sixel::DitherMode::BlueNoise;
+        else if (d == "bayer") dither_mode = sixel::DitherMode::Bayer;
+        else dither_mode = sixel::DitherMode::None;
+    };
+
     for (int i = 1; i < argc; ++i) {
         std::string arg = argv[i];
         if (arg == "--no-letterbox") {
             letterbox = false;
-        } else if (arg == "--fixed-palette" || arg == "--palette=xterm256") {
-            use_truecolor_sixel = false;
-            use_adaptive_palette = false;
+        } else if (arg == "--no-strip-cache") {
+            use_strip_cache = false;
+        } else if (arg == "--stats") {
+            print_stats = true;
+        } else if (arg == "--fixed-palette") {
+            applyPaletteArg("xterm256");
         } else if (arg == "--palette" && i + 1 < argc) {
-            std::string p = argv[++i];
-            if (p == "xterm256" || p == "fixed") {
-                use_truecolor_sixel = false;
-                use_adaptive_palette = false;
-            } else if (p == "8bit" || p == "adaptive8" || p == "adaptive") {
-                use_truecolor_sixel = false;
-                use_adaptive_palette = true;
-            } else {
-                use_truecolor_sixel = true;
-                use_adaptive_palette = true;
-            }
+            applyPaletteArg(argv[++i]);
+        } else if (arg.rfind("--palette=", 0) == 0) {
+            applyPaletteArg(arg.substr(10));
         } else if (arg == "--dither" && i + 1 < argc) {
-            std::string d = argv[++i];
-            if (d == "blue_noise" || d == "bluenoise" || d == "chafa") dither_mode = sixel::DitherMode::BlueNoise;
-            else if (d == "bayer") dither_mode = sixel::DitherMode::Bayer;
-            else dither_mode = sixel::DitherMode::None;
+            applyDitherArg(argv[++i]);
+        } else if (arg.rfind("--dither=", 0) == 0) {
+            applyDitherArg(arg.substr(9));
         } else if (arg == "--input-ipc-server" && i + 1 < argc) {
             ipc_server_path = argv[++i];
         } else if (arg.rfind("--input-ipc-server=", 0) == 0) {
@@ -256,6 +322,12 @@ int main(int argc, char* argv[]) {
     bool quit_requested = false;
     double current_position = 0.0;
 
+    uint64_t displayed_frames = 0;
+    uint64_t dropped_frames = 0;
+    double actual_fps = 0.0;
+    uint64_t fps_window_frames = 0;
+    auto fps_window_start = std::chrono::steady_clock::now();
+
     double target_fps = (meta.fps > 0.0) ? meta.fps : 30.0;
     auto frame_interval = std::chrono::microseconds(static_cast<int64_t>(1000000.0 / target_fps));
 
@@ -324,12 +396,16 @@ int main(int argc, char* argv[]) {
             out = ipc::IpcValue::makeNumber(render_height);
         } else if (prop == "fps" || prop == "estimated-vf-fps") {
             out = ipc::IpcValue::makeNumber(target_fps);
+        } else if (prop == "displayed-fps" || prop == "actual-fps") {
+            out = ipc::IpcValue::makeNumber(std::round(actual_fps * 100.0) / 100.0);
+        } else if (prop == "drop-frame-count") {
+            out = ipc::IpcValue::makeNumber(static_cast<double>(dropped_frames));
         } else if (prop == "osd") {
             out = ipc::IpcValue::makeBool(osd_state.visible);
         } else if (prop == "dither") {
             out = ipc::IpcValue::makeString(ditherToString(dither_mode));
         } else if (prop == "palette") {
-            out = ipc::IpcValue::makeString(use_truecolor_sixel ? "24bit" : (use_adaptive_palette ? "adaptive8" : "xterm256"));
+            out = ipc::IpcValue::makeString(use_sliced_sixel ? "sliced" : (use_adaptive_palette ? "adaptive8" : "xterm256"));
         } else if (prop == "audio" || prop == "has-audio") {
             out = ipc::IpcValue::makeBool(has_audio);
         } else {
@@ -389,16 +465,16 @@ int main(int argc, char* argv[]) {
         }
         if (prop == "palette") {
             if (val.type != ipc::IpcValue::Type::String) return "invalid parameter";
-            if (val.str_val == "24bit") {
-                use_truecolor_sixel = true;
+            if (val.str_val == "sliced" || val.str_val == "24bit") {
+                use_sliced_sixel = true;
                 use_adaptive_palette = true;
             } else if (val.str_val == "adaptive8" || val.str_val == "8bit") {
-                use_truecolor_sixel = false;
+                use_sliced_sixel = false;
                 use_adaptive_palette = true;
                 palette_adapted = false;
                 frames_since_palette_update = 0;
             } else if (val.str_val == "xterm256" || val.str_val == "fixed") {
-                use_truecolor_sixel = false;
+                use_sliced_sixel = false;
                 use_adaptive_palette = false;
                 palette.resetToXterm256();
                 palette_adapted = false;
@@ -571,10 +647,6 @@ int main(int argc, char* argv[]) {
         }
     };
 
-#ifdef _WIN32
-    HANDLE h_stdout = GetStdHandle(STD_OUTPUT_HANDLE);
-#endif
-
     ipc_server.broadcastEvent("file-loaded");
 
     while (g_running) {
@@ -621,14 +693,14 @@ int main(int argc, char* argv[]) {
                 }
                 encoder.resetDelta();
                 need_paused_redraw = true;
-            } else if (key == 'a') { // 24-bit TrueColor Sixel
-                use_truecolor_sixel = true;
+            } else if (key == 'a') { // Sliced Multi-Palette Sixel
+                use_sliced_sixel = true;
                 use_adaptive_palette = true;
                 encoder.resetDelta();
-                osd_state.custom_message = "Color: 24-bit TrueColor Sixel";
+                osd_state.custom_message = "Palette: Sliced Multi-Palette Sixel";
                 need_paused_redraw = true;
             } else if (key == 'r') { // Reset palette to 8-bit XTerm-256
-                use_truecolor_sixel = false;
+                use_sliced_sixel = false;
                 use_adaptive_palette = false;
                 palette.resetToXterm256();
                 palette_adapted = false;
@@ -673,7 +745,7 @@ int main(int argc, char* argv[]) {
         }
         need_paused_redraw = false;
 
-        if (!use_truecolor_sixel && use_adaptive_palette) {
+        if (!use_sliced_sixel && use_adaptive_palette) {
             auto metrics = sixel::Palette::analyzeFrame(frame.rgb_data.data(), render_width, video_height);
 
             bool should_adapt = false;
@@ -724,6 +796,7 @@ int main(int argc, char* argv[]) {
                 double time_diff = video_pts - audio_clock;
 
                 if (time_diff < -0.045) {
+                    dropped_frames++;
                     continue;
                 }
                 if (time_diff > 0.005) {
@@ -748,8 +821,8 @@ int main(int argc, char* argv[]) {
             ui::OsdRenderer::render(frame.rgb_data.data(), render_width, render_height, osd_state);
         }
 
-        // Encode frame to 24-bit Sliced Sixel (or legacy 8-bit indexed Sixel)
-        if (use_truecolor_sixel) {
+        // Encode frame to Sliced Multi-Palette Sixel (or legacy 8-bit indexed Sixel)
+        if (use_sliced_sixel) {
             encoder.encodeRGB24Sixel(
                 frame.rgb_data.data(),
                 render_width,
@@ -757,7 +830,8 @@ int main(int argc, char* argv[]) {
                 sixel_buffer,
                 true,
                 dither_mode,
-                dims.cell_height
+                dims.cell_height,
+                use_strip_cache
             );
         } else {
             encoder.encodeRGB(
@@ -772,20 +846,25 @@ int main(int argc, char* argv[]) {
             );
         }
 
-        // Atomic write to terminal output
-#ifdef _WIN32
-        DWORD bytes_written = 0;
-        WriteFile(
-            h_stdout,
-            sixel_buffer.data(),
-            static_cast<DWORD>(sixel_buffer.size()),
-            &bytes_written,
-            nullptr
-        );
-#else
-        ssize_t written = write(STDOUT_FILENO, sixel_buffer.data(), sixel_buffer.size());
-        (void)written;
-#endif
+        // Write full frame buffer to terminal output cleanly (handles short writes / EINTR)
+        if (!sixel_buffer.empty()) {
+            if (!terminal::writeStdoutAll(sixel_buffer.data(), sixel_buffer.size(), &g_running)) {
+                g_running = false;
+                break;
+            }
+        }
+
+        displayed_frames++;
+        fps_window_frames++;
+        {
+            auto now = std::chrono::steady_clock::now();
+            double window_sec = std::chrono::duration<double>(now - fps_window_start).count();
+            if (window_sec >= 0.5) {
+                actual_fps = static_cast<double>(fps_window_frames) / window_sec;
+                fps_window_frames = 0;
+                fps_window_start = now;
+            }
+        }
 
         // Fallback timer if audio track is absent
         if (!is_paused && !has_audio) {
@@ -807,5 +886,11 @@ int main(int argc, char* argv[]) {
     audio_engine.close();
     decoder.close();
     term_scope.restore();
+
+    if (print_stats) {
+        std::cout << "[*] Stats: displayed=" << displayed_frames
+                  << " frames, dropped=" << dropped_frames
+                  << ", last_fps=" << std::fixed << std::setprecision(2) << actual_fps << "\n";
+    }
     return 0;
 }

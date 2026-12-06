@@ -13,5 +13,5 @@ Depends: ${shlibs:Depends}, ${misc:Depends}, ffmpeg
 Description: BITSHADE - Terminal Video Player
  Every frame. Every shade. In your terminal.
  High-performance terminal audio/video player written in C++20 for
- Sixel-capable terminals, featuring 24-bit Sliced Sixel output,
+ Sixel-capable terminals, featuring Sliced Multi-Palette Sixel output,
  AVX2 SIMD acceleration, FFmpeg decoding, and miniaudio playback.

@@ -4,7 +4,7 @@
   <img src="https://img.shields.io/badge/C%2B%2B-20-446d92?style=flat-square&logo=cplusplus&logoColor=white" alt="C++20" />
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-24496b?style=flat-square" alt="Platform: Windows | Linux" />
   <br/>
-  <img src="https://img.shields.io/badge/Sixel-24--bit%20AVX2-446d92?style=flat-square" alt="24-bit Sliced Sixel AVX2" />
+  <img src="https://img.shields.io/badge/Sixel-Sliced%20AVX2-446d92?style=flat-square" alt="Sliced Multi-Palette Sixel AVX2" />
   <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/PRs-welcome-24496b?style=flat-square" alt="PRs Welcome" /></a>
   <a href="SECURITY.md"><img src="https://img.shields.io/badge/security-policy-446d92?style=flat-square" alt="Security Policy" /></a>
 </p>
@@ -15,7 +15,7 @@
 
 <p align="center">
   <strong>TERMINAL VIDEO PLAYER</strong> — <em>Every frame. Every shade. In your terminal.</em><br/>
-  High-performance C++20 terminal audio/video player with <strong>24-bit Sliced Sixel</strong> output, FFmpeg decoding, <code>miniaudio</code> sync, and AVX2 SIMD acceleration.
+  High-performance C++20 terminal audio/video player with <strong>Sliced Multi-Palette Sixel</strong> output, FFmpeg decoding, <code>miniaudio</code> sync, and AVX2 SIMD acceleration.
 </p>
 
 <p align="center">
@@ -43,20 +43,21 @@ https://github.com/user-attachments/assets/635fa648-9879-49ef-b82d-9536403eec79
 
 ## Features
 
-- **24-Bit Sliced Sixel Output (Default)**
-  - Partitions each frame into cell-aligned **60px horizontal strips** (3 terminal rows = 10 Sixel bands), assigning an independent adaptive palette (up to 256 colors per strip, thousands of colors per frame) matched directly in 24-bit RGB space via **AVX2 Redmean perceptual distance**.
-  - Eliminates color banding and dither grain in HD video while preserving razor-sharp edges and readable subtitles.
-- **Legacy 8-Bit Modes & Optional Dithering**
+- **Sliced Multi-Palette Sixel Output (Default)**
+  - Partitions each frame into cell-aligned horizontal strips (e.g., **60px** for `20px` cells) and derives an independent `<= 256`-color palette per strip from RGB24 input via median-cut + **AVX2 Redmean perceptual distance**, pruning unused palette registers and skipping unchanged strips between frames (`--no-strip-cache` to disable).
+  - *Protocol note:* DEC Sixel `#i;2;r;g;b` registers represent `0–100%` integer RGB (`~1.03M` theoretical colors, up to `256` colors per horizontal strip), not true 24-bit `16.7M` color. Enables `\033[?1070h` private color registers cleanly across `xterm` and DEC-compliant terminals.
+- **Single-Palette 8-Bit Modes & Optional Dithering**
   - Supports single-palette 8-bit adaptive quantization (Oklab 3D LUT) and fixed XTerm-256 mode.
   - Defaults to **Zero Noise** (`DitherMode::None`), with runtime toggling for **Subtle Blue Noise** (Christoph Peters 64×64×3 RGB) and **Bayer 8×8** ordered dithering.
 - **Hardware-Accelerated Media Pipeline**
   - Uses `ffmpeg` (`-hwaccel auto`) and `ffprobe` pipes to decode local files or network streams (`http://`, `https://`, `rtsp://`).
   - Automatic aspect-ratio scaling and optional letterboxing.
 - **Audio-Master Clock Synchronization**
-  - Plays PCM audio (`s16le`, stereo, 48 kHz) via embedded [`miniaudio.h`](include/audio/miniaudio.h) with a lock-free ring buffer and audio-clock-driven frame pacing / frame dropping.
-- **Synchronized Terminal Rendering & OSD**
-  - Wraps frames in DEC Synchronized Update (`\033[?2026h ... \033[?2026l`) for tear-free playback.
-  - Dedicated RGB24 On-Screen Display dock below the video and RAII alternate-screen / raw-input cleanup.
+  - Plays PCM audio (`s16le`, stereo, 48 kHz) via embedded [`miniaudio.h`](include/audio/miniaudio.h) with a lock-free ring buffer and audio-clock-driven frame pacing / frame dropping (`> 45 ms` behind audio clock).
+- **Synchronized Terminal Rendering & Reliable Output**
+  - Wraps frames in DEC Synchronized Update (`\033[?2026h ... \033[?2026l`) and writes complete frame buffers through full-loop I/O (`WriteFile` / `write` with `EINTR`/`EAGAIN` retry) so partial PTY writes never truncate DCS/sync markers.
+  - Dedicated RGB On-Screen Display dock below the video, RAII alternate-screen / raw-input cleanup, and private Sixel color registers (`?1070h` / `?8452h`).
+  - Uses Sixel rather than Kitty-only graphics for out-of-the-box compatibility with **Windows Terminal (v1.22+)** alongside Foot, WezTerm, Mintty, and XTerm (note that high-FPS full-frame Sixel entails substantial PTY bandwidth compared to Kitty SHM).
 - **Backend JSON IPC Control**
   - Expose `--input-ipc-server` over Windows Named Pipes or Linux UNIX domain sockets for remote control, `get_property` / `set_property`, `observe_property` events, and custom frontends.
 
@@ -180,13 +181,14 @@ Build outputs in `build/`:
 - `test_render_frame` — single-frame / synthetic Sixel render test
 - `test_play_sequence` — multi-frame sequence test
 - `test_ipc` — JSON IPC parser & socket/named-pipe round-trip test
+- `test_protocol_invariants` — DCS/ST balance, 0–100% palette bounds, strip cache, pipe partial-write recovery, AVX2/scalar parity & escape key tests
 
 ---
 
 ## Usage
 
 ```bash
-bitshade <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <none|blue_noise|bayer>] [--palette <24bit|adaptive8|xterm256>] [--input-ipc-server <path>]
+bitshade <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither <none|blue_noise|bayer>] [--palette <sliced|adaptive8|xterm256>] [--no-strip-cache] [--stats] [--input-ipc-server <path>]
 ```
 
 ### CLI Options
@@ -196,7 +198,9 @@ bitshade <video_file_or_url> [max_width] [max_height] [--no-letterbox] [--dither
 | `[max_width] [max_height]` | Optional maximum render resolution (defaults to detected terminal pixel size, up to `3840x2160`) |
 | `--no-letterbox` | Disable black letterbox/pillarbox padding |
 | `--dither <mode>` | `none` (default, zero noise), `blue_noise`, or `bayer` |
-| `--palette <mode>` | `24bit` (default, 24-bit Sliced Sixel), `adaptive8` (single-frame Oklab palette), or `xterm256` (fixed XTerm-256) |
+| `--palette <mode>` | `sliced` (default, Sliced Multi-Palette Sixel; alias `24bit`), `adaptive8` (single-frame Oklab palette), or `xterm256` (fixed XTerm-256) |
+| `--no-strip-cache` | Re-encode and transmit every horizontal strip on every frame instead of skipping identical strips |
+| `--stats` | Print displayed frame count, dropped frame count, and trailing displayed FPS on exit |
 | `--input-ipc-server <path>` | Enable JSON IPC server (`\\.\pipe\bitshade` on Windows, `/tmp/bitshade.sock` on Linux) |
 | `-v` / `--version` | Print `BITSHADE` version and exit |
 | `-h` / `--help` | Print usage and keyboard controls |
@@ -225,7 +229,7 @@ Send newline-delimited JSON commands (or plain text like `cycle pause`):
 ```
 
 Supported commands: `quit`, `stop`, `cycle`, `get_property`, `set_property`, `add`, `seek`, `observe_property`, `unobserve_property`, `show_text`, `get_version`, `client_name`.
-Supported properties: `pause`, `mute`, `volume`, `time-pos`, `playback-time`, `duration`, `percent-pos`, `eof-reached`, `path`, `filename`, `media-title`, `width`, `height`, `osd-width`, `osd-height`, `fps`, `estimated-vf-fps`, `osd`, `dither`, `palette`, `audio`.
+Supported properties: `pause`, `mute`, `volume`, `time-pos`, `playback-time`, `duration`, `percent-pos`, `eof-reached`, `path`, `filename`, `media-title`, `width`, `height`, `osd-width`, `osd-height`, `fps`, `estimated-vf-fps`, `displayed-fps`, `actual-fps`, `drop-frame-count`, `osd`, `dither`, `palette`, `audio`.
 Emitted events: `file-loaded`, `seek`, `pause`, `unpause`, `end-file`, `property-change`.
 
 ### Keyboard Controls
@@ -242,26 +246,29 @@ Emitted events: `file-loaded`, `seek`, `pause`, `unpause`, `end-file`, `property
 | `m` | Toggle Mute |
 | `o` | Toggle OSD |
 | `d` | Cycle Dither (`None` → `Subtle Blue Noise` → `Bayer 8x8`) |
-| `a` | Switch to 24-bit TrueColor Sixel |
+| `a` | Switch to Sliced Multi-Palette Sixel |
 | `r` | Reset to 8-bit XTerm-256 (Oklab) |
 
 ---
 
 ## Testing & Diagnostics
 
-Run the built-in test and benchmark binaries after building:
+Run the built-in tests and CPU encoder benchmark after building:
 
 ```bash
-./build/benchmark_sixel
 ./build/test_render_frame
 ./build/test_play_sequence
 ./build/test_ipc
+./build/test_protocol_invariants
+./build/benchmark_sixel
 ```
+
+> **Note:** `benchmark_sixel` measures CPU encoding throughput into memory only; actual displayed FPS depends on PTY/ConPTY pipe throughput and your terminal emulator's Sixel parser/renderer speed.
 
 To decode a generated `.sixel` file back into a PNG for inspection (requires Python `numpy` and `Pillow`):
 
 ```bash
-python tests/decode_sixel.py test_24bit_sixel.sixel preview.png
+python tests/decode_sixel.py test_sliced_sixel.sixel preview.png
 ```
 
 ---
@@ -290,10 +297,10 @@ python tests/decode_sixel.py test_24bit_sixel.sixel preview.png
 │   ├── ipc/              # Cross-platform IpcServer (Named Pipe / AF_UNIX JSON IPC)
 │   ├── media/            # FFmpegPipeDecoder + VideoFrame
 │   ├── sixel/            # Palette, SixelEncoder, BayerDither, BlueNoise, AVX2/Scalar bitpackers
-│   ├── terminal/         # TerminalInfo + RAII TerminalScope
+│   ├── terminal/         # TerminalInfo, io_utils (full-loop PTY write), RAII TerminalScope
 │   └── ui/               # OsdRenderer
 ├── src/                  # C++20 implementations + main.cpp
-└── tests/                # benchmark_sixel, test_render_frame, test_play_sequence, test_ipc, decode_sixel.py
+└── tests/                # benchmark_sixel, test_render_frame, test_play_sequence, test_ipc, test_protocol_invariants, decode_sixel.py
 ```
 
 ## Contributing

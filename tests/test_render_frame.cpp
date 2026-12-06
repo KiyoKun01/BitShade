@@ -43,13 +43,15 @@ static int runSyntheticFrameTest() {
     sixel::Palette pal;
     sixel::SixelEncoder enc(pal);
     std::string out;
-    enc.encodeRGB24Sixel(rgb.data(), w, h, out, true, sixel::DitherMode::None);
-    if (out.empty()) {
-        std::cerr << "[!] Synthetic 24-bit frame render produced empty output\n";
+    enc.encodeRGB24Sixel(rgb.data(), w, h, out, true, sixel::DitherMode::None, 20, false);
+    if (out.empty() || out.find("\033[?2026h") == std::string::npos ||
+        out.find("\033[?2026l") == std::string::npos ||
+        out.find("\033\\") == std::string::npos) {
+        std::cerr << "[!] Synthetic sliced Sixel frame render produced invalid output\n";
         return 1;
     }
 
-    std::cout << "[+] Synthetic 24-bit Sliced Sixel frame test passed (" << out.size() << " bytes)\n";
+    std::cout << "[+] Synthetic Sliced Multi-Palette Sixel frame test passed (" << out.size() << " bytes)\n";
     return 0;
 }
 
@@ -84,9 +86,9 @@ int main(int argc, char* argv[]) {
     std::string out;
     enc.encodeRGB24Sixel(frame.rgb_data.data(), w, h, out, true, sixel::DitherMode::None);
 
-    std::ofstream f("test_24bit_sixel.sixel", std::ios::binary);
+    std::ofstream f("test_sliced_sixel.sixel", std::ios::binary);
     f.write(out.data(), out.size());
-    std::cout << "[+] Wrote test_24bit_sixel.sixel (" << out.size() << " bytes)\n";
+    std::cout << "[+] Wrote test_sliced_sixel.sixel (" << out.size() << " bytes)\n";
 
     decoder.close();
     return 0;

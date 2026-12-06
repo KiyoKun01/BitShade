@@ -33,6 +33,7 @@ include_directories(include)
 
 # Core library
 add_library(bitshade_core
+    src/terminal/io_utils.cpp
     src/terminal/terminal_scope.cpp
     src/terminal/terminal_info.cpp
     src/sixel/palette.cpp
@@ -81,6 +82,12 @@ add_executable(test_ipc
 )
 target_link_libraries(test_ipc PRIVATE bitshade_core)
 
+# Protocol, I/O, and Sixel encoder invariant test executable
+add_executable(test_protocol_invariants
+    tests/test_protocol_invariants.cpp
+)
+target_link_libraries(test_protocol_invariants PRIVATE bitshade_core)
+
 # Install rules (used by CMake install, DEB/CPack, Arch PKGBUILD, and pip)
 include(GNUInstallDirs)
 install(TARGETS bitshade
@@ -94,7 +101,7 @@ install(FILES LICENSE README.md
 set(CPACK_PACKAGE_NAME "bitshade")
 set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "BITSHADE - Terminal Video Player (Every frame. Every shade. In your terminal.)")
-set(CPACK_PACKAGE_DESCRIPTION "High-performance terminal audio/video player in C++20 for Sixel-capable terminals, featuring 24-bit Sliced Sixel output, AVX2 SIMD acceleration, FFmpeg decoding, and miniaudio playback.")
+set(CPACK_PACKAGE_DESCRIPTION "High-performance terminal audio/video player in C++20 for Sixel-capable terminals, featuring Sliced Multi-Palette Sixel output, AVX2 SIMD acceleration, FFmpeg decoding, and miniaudio playback.")
 set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/KiyoKun01/BitShade")
 set(CPACK_PACKAGE_CONTACT "KiyoKun01 <https://github.com/KiyoKun01/BitShade>")
 set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE")

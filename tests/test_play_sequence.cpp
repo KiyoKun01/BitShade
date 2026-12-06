@@ -30,7 +30,7 @@ static int runSyntheticSequenceTest() {
             }
         }
 
-        encoder.encodeRGB24Sixel(rgb.data(), kWidth, kHeight, sixel_buffer, true, sixel::DitherMode::None);
+        encoder.encodeRGB24Sixel(rgb.data(), kWidth, kHeight, sixel_buffer, true, sixel::DitherMode::None, 20, false);
         if (sixel_buffer.empty() || sixel_buffer.find("\033[?2026h") == std::string::npos ||
             sixel_buffer.find("\033[?2026l") == std::string::npos) {
             std::cerr << "[!] Synthetic frame " << f << " produced invalid Sixel payload\n";
@@ -38,7 +38,7 @@ static int runSyntheticSequenceTest() {
         }
     }
 
-    std::cout << "[+] Synthetic 24-bit Sliced Sixel sequence passed (" << kFrames
+    std::cout << "[+] Synthetic Sliced Multi-Palette Sixel sequence passed (" << kFrames
               << " frames, last payload " << sixel_buffer.size() << " bytes)\n";
     return 0;
 }
@@ -46,7 +46,7 @@ static int runSyntheticSequenceTest() {
 int main(int argc, char* argv[]) {
     if (argc < 2) {
         std::cout << "Usage: test_play_sequence <video_file> [max_frames]\n";
-        std::cout << "[*] No video path supplied; running built-in synthetic 24-bit sequence test.\n";
+        std::cout << "[*] No video path supplied; running built-in synthetic sliced sequence test.\n";
         return runSyntheticSequenceTest();
     }
 
@@ -87,6 +87,6 @@ int main(int argc, char* argv[]) {
     }
 
     decoder.close();
-    std::cout << "[+] Encoded " << decoded_frames << " frames cleanly in 24-bit Sliced Sixel.\n";
+    std::cout << "[+] Encoded " << decoded_frames << " frames cleanly in Sliced Multi-Palette Sixel.\n";
     return (decoded_frames > 0) ? 0 : 1;
 }
