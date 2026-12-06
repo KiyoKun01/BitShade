@@ -21,7 +21,7 @@ if ([string]::IsNullOrWhiteSpace($InstallDir)) {
 }
 
 $Repo = "KiyoKun01/BitShade"
-$FallbackVersion = "2.1.1"
+$FallbackVersion = "2.1.2"
 $Headers = @{ "User-Agent" = "BitShade-Installer" }
 
 function Refresh-ProcessPath {

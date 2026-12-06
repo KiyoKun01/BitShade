@@ -52,7 +52,7 @@ jobs:
       - name: Archive standalone Linux binary
         run: |
           VER="${GITHUB_REF_NAME#v}"
-          if [ -z "$VER" ] || [ "$VER" = "main" ]; then VER="2.1.1"; fi
+          if [ -z "$VER" ] || [ "$VER" = "main" ]; then VER="2.1.2"; fi
           tar -czf "artifacts/bitshade-${VER}-linux-x86_64.tar.gz" -C build-ci bitshade -C "$PWD" LICENSE README.md
 
       - uses: actions/upload-artifact@v4
@@ -124,7 +124,7 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           $env:BITSHADE_PREBUILT_BINARY = "$PWD\build-ci\Release\bitshade.exe"
           python -m pip wheel --no-build-isolation --no-deps --wheel-dir artifacts .
-          $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "2.1.1" }
+          $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "2.1.2" }
           Compress-Archive -Path build-ci\Release\bitshade.exe, LICENSE, README.md -DestinationPath "artifacts\bitshade-$ver-windows-x64.zip"
 
       - uses: actions/upload-artifact@v4
